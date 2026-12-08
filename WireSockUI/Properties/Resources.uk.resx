@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddProfileExistsMsg" xml:space="preserve">
+    <value>Профіль із назвою «{0}» уже існує.</value>
+  </data>
+  <data name="AddProfileExistsTitle" xml:space="preserve">
+    <value>Помилка імпорту</value>
+  </data>
+  <data name="AppNoWireSockMessage" xml:space="preserve">
+    <value>Для роботи WireSockUI потрібно встановити WireSock SDK або клієнт WireSock VPN із wgbooster.dll.</value>
+  </data>
+  <data name="AppUnsupportedArchMessage" xml:space="preserve">
+    <value>Схоже, ви намагаєтеся запустити версію WireSockUI, несумісну з вашою системою. Будь ласка, скористайтеся версією WireSockUI для відповідної архітектури.</value>
+  </data>
+  <data name="AlreadyRunningTitle" xml:space="preserve">
+    <value>Уже запущено</value>
+  </data>
+  <data name="AlreadyRunningMessage" xml:space="preserve">
+    <value>Інший екземпляр WireSockUI або прямий клієнт чи служба WireSock уже працює.</value>
+  </data>
+  <data name="AppNoWireSockTitle" xml:space="preserve">
+    <value>WireSock не знайдено</value>
+  </data>
+  <data name="AppUpdateMessage" xml:space="preserve">
+    <value>Доступна новіша версія клієнта WireSockUI.</value>
+  </data>
+  <data name="AppUpdateTitle" xml:space="preserve">
+    <value>Нова версія</value>
+  </data>
+  <data name="AppWireSockURL" xml:space="preserve">
+    <value>https://www.wiresock.net/</value>
+  </data>
+  <data name="ButtonActivating" xml:space="preserve">
+    <value>Активація...</value>
+  </data>
+  <data name="ButtonActive" xml:space="preserve">
+    <value>Деактивувати</value>
+  </data>
+  <data name="ButtonClearLog" xml:space="preserve">
+    <value>Очистити журнал</value>
+  </data>
+  <data name="ButtonEdit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="ButtonInactive" xml:space="preserve">
+    <value>Активувати</value>
+  </data>
+  <data name="ContextMenuActive" xml:space="preserve">
+    <value>Статус: активний</value>
+  </data>
+  <data name="ContextMenuInactive" xml:space="preserve">
+    <value>Статус: неактивний</value>
+  </data>
+  <data name="DeleteProfileConfirmMsg" xml:space="preserve">
+    <value>Ви дійсно хочете видалити профіль «{0}»?</value>
+  </data>
+  <data name="DeleteProfileConfirmTitle" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="DialogAutoConnect" xml:space="preserve">
+    <value>Підключення під час запуску</value>
+  </data>
+  <data name="DialogOpenFileFilter" xml:space="preserve">
+    <value>Конфігураційні файли WireGuard (*.conf)|*.conf</value>
+  </data>
+  <data name="DialogOpenFileTitle" xml:space="preserve">
+    <value>Виберіть файл конфігурації</value>
+  </data>
+  <data name="EditAllowApp" xml:space="preserve">
+    <value>Дозволити програму...</value>
+  </data>
+  <data name="EditCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="EditDisallowApp" xml:space="preserve">
+    <value>Заборонити програму...</value>
+  </data>
+  <data name="EditName" xml:space="preserve">
+    <value>Назва:</value>
+  </data>
+  <data name="EditProcesses" xml:space="preserve">
+    <value>Процеси...</value>
+  </data>
+  <data name="EditProfileCue" xml:space="preserve">
+    <value>Введіть назву профілю...</value>
+  </data>
+  <data name="EditProfileError" xml:space="preserve">
+    <value>Помилка збереження</value>
+  </data>
+  <data name="EditProfileNameError" xml:space="preserve">
+    <value>Назва профілю відсутня або неприпустима</value>
+  </data>
+  <data name="EditProfileTitle" xml:space="preserve">
+    <value>Редагування конфігурації {0}</value>
+  </data>
+  <data name="EditProfileTitleNew" xml:space="preserve">
+    <value>Нова конфігурація</value>
+  </data>
+  <data name="EditPublicKey" xml:space="preserve">
+    <value>Публічний ключ:</value>
+  </data>
+  <data name="EditSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="FormMain" xml:space="preserve">
+    <value>WireSock UI</value>
+  </data>
+  <data name="FormSettings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="FormTaskManager" xml:space="preserve">
+    <value>Виберіть процес</value>
+  </data>
+  <data name="InterfaceAddresses" xml:space="preserve">
+    <value>Адреси</value>
+  </data>
+  <data name="InterfaceMTU" xml:space="preserve">
+    <value>MTU</value>
+  </data>
+  <data name="InterfaceListenPort" xml:space="preserve">
+    <value>Порт прослуховування</value>
+  </data>
+  <data name="InterfacePublicKey" xml:space="preserve">
+    <value>Публічний ключ</value>
+  </data>
+  <data name="InterfaceStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="InterfaceStatusActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="InterfaceStatusInactive" xml:space="preserve">
+    <value>Неактивний</value>
+  </data>
+  <data name="InterfaceTitle" xml:space="preserve">
+    <value>Інтерфейс: {0}</value>
+  </data>
+  <data name="LastProfileNotFound" xml:space="preserve">
+    <value>Останню збережену конфігурацію не знайдено.</value>
+  </data>
+  <data name="KillSwitchResetError" xml:space="preserve">
+    <value>Мережеве блокування Kill Switch активне, але WireSock UI не вдалося його скинути. Відключіться або перезапустіть WireSock UI і спробуйте ще раз.</value>
+  </data>
+  <data name="KillSwitchResetSuccess" xml:space="preserve">
+    <value>Мережеве блокування Kill Switch скинуто, а стан відновлення WireSock UI очищено.</value>
+  </data>
+  <data name="KillSwitchResetTitle" xml:space="preserve">
+    <value>Скидання Kill Switch</value>
+  </data>
+  <data name="ParserDuplicateSectionError" xml:space="preserve">
+    <value>WireSock UI не підтримує дубльовані розділи [{0}].</value>
+  </data>
+  <data name="LogTimestampFormat" xml:space="preserve">
+    <value>yyyy-MM-dd HH:mm:ss.fff</value>
+  </data>
+  <data name="MenuAddTunnel" xml:space="preserve">
+    <value>Додати тунель</value>
+  </data>
+  <data name="MenuDeleteTunnel" xml:space="preserve">
+    <value>Видалити тунель</value>
+  </data>
+  <data name="MenuEmptyTunnel" xml:space="preserve">
+    <value>Додати порожній тунель...</value>
+  </data>
+  <data name="MenuImportTunnel" xml:space="preserve">
+    <value>Імпортувати тунель із файлу...</value>
+  </data>
+  <data name="MenuResetKillSwitch" xml:space="preserve">
+    <value>Скинути Kill Switch</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="PanelPeer" xml:space="preserve">
+    <value>Пір</value>
+  </data>
+  <data name="PanelState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PeerAllowedApps" xml:space="preserve">
+    <value>Дозволені програми</value>
+  </data>
+  <data name="PeerAllowedIPs" xml:space="preserve">
+    <value>Дозволені IP</value>
+  </data>
+  <data name="PeerDisallowedApps" xml:space="preserve">
+    <value>Заборонені програми</value>
+  </data>
+  <data name="PeerDisallowedIPs" xml:space="preserve">
+    <value>Заборонені IP</value>
+  </data>
+  <data name="PeerEndpoint" xml:space="preserve">
+    <value>Кінцева точка</value>
+  </data>
+  <data name="PeerPersistentKeepAlive" xml:space="preserve">
+    <value>Постійне підтримання</value>
+  </data>
+  <data name="PeerPresharedKey" xml:space="preserve">
+    <value>Спільний ключ</value>
+  </data>
+  <data name="PeerPresharedKeyValue" xml:space="preserve">
+    <value>увімкнено</value>
+  </data>
+  <data name="PeerPublicKey" xml:space="preserve">
+    <value>Публічний ключ</value>
+  </data>
+  <data name="PeerSocks5Password" xml:space="preserve">
+    <value>Пароль SOCKS5</value>
+  </data>
+  <data name="PeerSocks5PasswordValue" xml:space="preserve">
+    <value>налаштовано</value>
+  </data>
+  <data name="PeerSocks5Proxy" xml:space="preserve">
+    <value>Проксі SOCKS5</value>
+  </data>
+  <data name="PeerSocks5Username" xml:space="preserve">
+    <value>Ім'я користувача SOCKS5</value>
+  </data>
+  <data name="ProcessesSearchCue" xml:space="preserve">
+    <value>Введіть текст для пошуку...</value>
+  </data>
+  <data name="ProfileError" xml:space="preserve">
+    <value>Помилка профілю</value>
+  </data>
+  <data name="ProfileEnumerationError" xml:space="preserve">
+    <value>Не вдалося завантажити профілі: {0}</value>
+  </data>
+  <data name="ProfileSelectionPrompt" xml:space="preserve">
+    <value>Виберіть або додайте тунель, щоб переглянути його деталі.</value>
+  </data>
+  <data name="ProfileScriptWarningContinue" xml:space="preserve">
+    <value>Продовжити?</value>
+  </data>
+  <data name="ProfileScriptWarningMessage" xml:space="preserve">
+    <value>Цей профіль містить сценарні хуки, які можуть виконувати команди під час запуску або зупинки тунелю. Продовжуйте, лише якщо довіряєте цьому профілю.</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="SettingsAdapterMode" xml:space="preserve">
+    <value>Режим віртуального мережевого адаптера</value>
+  </data>
+  <data name="SettingsAutoRunCheckAdminError" xml:space="preserve">
+    <value>Помилка перевірки стану автозапуску з підвищеними правами: {0}</value>
+  </data>
+  <data name="SettingsAutoRunDisableAdminError" xml:space="preserve">
+    <value>Помилка вимкнення автозапуску: {0}</value>
+  </data>
+  <data name="SettingsAutoRunEnableAdminError" xml:space="preserve">
+    <value>Помилка ввімкнення автозапуску: {0}</value>
+  </data>
+  <data name="SettingsAutoConnect" xml:space="preserve">
+    <value>Автоматично підключатися під час запуску</value>
+  </data>
+  <data name="SettingsAutoMinimize" xml:space="preserve">
+    <value>Згортати в лоток під час запуску</value>
+  </data>
+  <data name="SettingsAutoRun" xml:space="preserve">
+    <value>Запускати під час старту Windows</value>
+  </data>
+  <data name="SettingsAutoUpdate" xml:space="preserve">
+    <value>Перевіряти оновлення в Інтернеті</value>
+  </data>
+  <data name="SettingsEnableKillSwitch" xml:space="preserve">
+    <value>Увімкнути Kill Switch (мережеве блокування)</value>
+  </data>
+  <data name="SettingsLogLevel" xml:space="preserve">
+    <value>Рівень журналювання</value>
+  </data>
+  <data name="SettingsProfiles" xml:space="preserve">
+    <value>Копіювати шлях до папки профілів</value>
+  </data>
+  <data name="SettingsProfilesFolderError" xml:space="preserve">
+    <value>Помилка копіювання шляху до папки профілів: {0}</value>
+  </data>
+  <data name="SettingsProfilesFolderCopied" xml:space="preserve">
+    <value>Шлях до папки профілів скопійовано в буфер обміну:
+
+{0}</value>
+  </data>
+  <data name="SettingsSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="SettingsSaveError" xml:space="preserve">
+    <value>Помилка збереження налаштувань: {0}</value>
+  </data>
+  <data name="SettingsApplyError" xml:space="preserve">
+    <value>Не вдалося застосувати налаштування в «{0}»: {1}</value>
+  </data>
+  <data name="SettingsRollbackError" xml:space="preserve">
+    <value>Відкат також не вдався для: {0}. Перезапустіть WireSock UI і перевірте поточні налаштування перед повторним підключенням.</value>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>Байти</value>
+  </data>
+  <data name="SizeFormat" xml:space="preserve">
+    <value>{0:f2} {1}</value>
+  </data>
+  <data name="SizeGB" xml:space="preserve">
+    <value>GiB</value>
+  </data>
+  <data name="SizeKB" xml:space="preserve">
+    <value>KiB</value>
+  </data>
+  <data name="SizeMB" xml:space="preserve">
+    <value>MiB</value>
+  </data>
+  <data name="SizePB" xml:space="preserve">
+    <value>PiB</value>
+  </data>
+  <data name="SizeTB" xml:space="preserve">
+    <value>TiB</value>
+  </data>
+  <data name="StateHandshake" xml:space="preserve">
+    <value>Останнє рукостискання</value>
+  </data>
+  <data name="StateHandshakeUnavailable" xml:space="preserve">
+    <value>Ніколи</value>
+  </data>
+  <data name="StateLoss" xml:space="preserve">
+    <value>Оцінні втрати</value>
+  </data>
+  <data name="StateLossValue" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="StateRTT" xml:space="preserve">
+    <value>Час обігу</value>
+  </data>
+  <data name="StateRTTValue" xml:space="preserve">
+    <value>{0} мс</value>
+  </data>
+  <data name="StateTransfer" xml:space="preserve">
+    <value>Передача</value>
+  </data>
+  <data name="StateTransferValue" xml:space="preserve">
+    <value>{0} отримано, {1} надіслано</value>
+  </data>
+  <data name="TabPageLog" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="TabPageTunnels" xml:space="preserve">
+    <value>Тунелі</value>
+  </data>
+  <data name="TimeLapseDay" xml:space="preserve">
+    <value>учора</value>
+  </data>
+  <data name="TimeLapseDays" xml:space="preserve">
+    <value> днів тому</value>
+  </data>
+  <data name="TimeLapseHour" xml:space="preserve">
+    <value>годину тому</value>
+  </data>
+  <data name="TimeLapseHours" xml:space="preserve">
+    <value> годин тому</value>
+  </data>
+  <data name="TimeLapseMinute" xml:space="preserve">
+    <value>хвилину тому</value>
+  </data>
+  <data name="TimeLapseMinutes" xml:space="preserve">
+    <value> хвилин тому</value>
+  </data>
+  <data name="TimeLapseMonth" xml:space="preserve">
+    <value>місяць тому</value>
+  </data>
+  <data name="TimeLapseMonths" xml:space="preserve">
+    <value> місяців тому</value>
+  </data>
+  <data name="TimeLapseSecond" xml:space="preserve">
+    <value>секунду тому</value>
+  </data>
+  <data name="TimeLapseSeconds" xml:space="preserve">
+    <value> секунд тому</value>
+  </data>
+  <data name="TimeLapseYear" xml:space="preserve">
+    <value>рік тому</value>
+  </data>
+  <data name="TimeLapseYears" xml:space="preserve">
+    <value> років тому</value>
+  </data>
+  <data name="ToastActiveMessage" xml:space="preserve">
+    <value>Тунель {0} активовано.</value>
+  </data>
+  <data name="ToastActiveTitle" xml:space="preserve">
+    <value>WireSock активовано</value>
+  </data>
+  <data name="ToastInactiveMessage" xml:space="preserve">
+    <value>Тунель {0} деактивовано.</value>
+  </data>
+  <data name="ToastInactiveTitle" xml:space="preserve">
+    <value>WireSock деактивовано</value>
+  </data>
+  <data name="TrayActivating" xml:space="preserve">
+    <value>WireSock: активація</value>
+  </data>
+  <data name="TrayActive" xml:space="preserve">
+    <value>WireSock: активний</value>
+  </data>
+  <data name="TrayInactive" xml:space="preserve">
+    <value>WireSock: неактивний</value>
+  </data>
+  <data name="TunnelErrorCreate" xml:space="preserve">
+    <value>Не вдалося створити тунель із наданої конфігурації. Перевірте журнал.</value>
+  </data>
+  <data name="TunnelErrorManager" xml:space="preserve">
+    <value>Не вдалося підключитися до менеджера тунелів. Перевірте журнал.</value>
+  </data>
+  <data name="TunnelHandleReleaseWarning" xml:space="preserve">
+    <value>WireSock зупинив тунель, але не зміг звільнити нативний дескриптор тунелю. Повторіть відключення або перезапустіть WireSock UI перед повторним підключенням.</value>
+  </data>
+  <data name="TunnelKillSwitchQueryError" xml:space="preserve">
+    <value>Не вдалося отримати поточний стан мережевого блокування Kill Switch.</value>
+  </data>
+  <data name="TunnelKillSwitchStateError" xml:space="preserve">
+    <value>Не вдалося підтвердити поточний стан Kill Switch.</value>
+  </data>
+  <data name="TunnelConnectTimeout" xml:space="preserve">
+    <value>Тунель вчасно не повідомив про активне з'єднання. WireSock UI зупинив незавершений тунель; спробуйте ще раз або перевірте журнал.</value>
+  </data>
+  <data name="TunnelDisconnectTimeout" xml:space="preserve">
+    <value>Нативне відключення тунелю не завершилося вчасно. WireSock UI блокуватиме операції з тунелями, доки не завершиться очищення.</value>
+  </data>
+  <data name="TunnelConnectCleanupPending" xml:space="preserve">
+    <value>WireSock UI досі очікує на завершення нативної операції, що перевищила час очікування. Дочекайтеся очищення, перш ніж виконувати іншу операцію з тунелем.</value>
+  </data>
+  <data name="TunnelErrorStart" xml:space="preserve">
+    <value>Тунель не вдалося запустити. Перевірте журнал.</value>
+  </data>
+  <data name="TunnelErrorTitle" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="TunnelNativeRecoveryRequired" xml:space="preserve">
+    <value>WireSock UI не вдалося завершити очищення нативної операції з тунелем. Нові операції з тунелями вимкнено, щоб уникнути небезпечного стану мережі. Перезапустіть WireSock UI від імені адміністратора; якщо доступ до мережі й далі заблокований, скористайтеся пунктом «Скинути Kill Switch» у меню лотка, перебуваючи у відключеному стані або в режимі відновлення.</value>
+  </data>
+  <data name="TunnelOperationPending" xml:space="preserve">
+    <value>Операція з тунелем WireSock уже виконується. Дочекайтеся її завершення, перш ніж повторити спробу.</value>
+  </data>
+  <data name="TunnelStoppedUnexpectedly" xml:space="preserve">
+    <value>Тунель несподівано зупинився. WireSock UI звільнив свої нативні ресурси.</value>
+  </data>
+  <data name="InterfaceStatusRecoveryRequired" xml:space="preserve">
+    <value>Потрібне відновлення</value>
+  </data>
+</root>
