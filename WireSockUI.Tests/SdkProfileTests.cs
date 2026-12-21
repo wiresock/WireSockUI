@@ -411,7 +411,7 @@ namespace WireSockUI.Tests
             }
         }
 
-        private static void TemplateOmitsPresharedKey()
+        private static void TemplateOmitsKeyAndProxyExamples()
         {
             using (var editor = new FrmEdit())
             {
@@ -419,7 +419,12 @@ namespace WireSockUI.Tests
                 var path = WriteConfig(template.Replace("PublicKey =", "PublicKey = " + PublicKey));
                 try
                 {
-                    AssertTrue(new Profile(path).PresharedKey == null, "The template supplied an empty preshared key.");
+                    var profile = new Profile(path);
+                    AssertTrue(profile.PresharedKey == null, "The template supplied an empty preshared key.");
+                    AssertTrue(profile.Socks5Proxy == null, "The template enabled the sample SOCKS5 proxy.");
+                    AssertTrue(profile.Socks5ProxyUsername == null && profile.Socks5ProxyPassword == null,
+                        "The template supplied sample proxy credentials.");
+                    AssertTrue(profile.Socks5ProxyAllTraffic == null, "The template set a proxy routing option.");
                 }
                 finally
                 {

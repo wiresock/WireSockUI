@@ -178,7 +178,7 @@ namespace WireSockUI.Tests
                 { "SDK 3.10.1 rejects Ctrl-Z even in comments", ProfileRejectsTextModeEof },
                 { "SDK 3.10.1 rejects blank headers and accepts explicit defaults", ProfileChecksHeaderDefaults },
                 { "SDK 3.10.1 rejects shadowed empty assignments", ProfileRejectsShadowedEmptyAssignments },
-                { "SDK 3.10.1 template omits the optional preshared key", TemplateOmitsPresharedKey },
+                { "SDK 3.10.1 template omits preshared key and SOCKS5 examples", TemplateOmitsKeyAndProxyExamples },
                 { "SDK 3.10.1 rejects empty preshared keys", ProfileRejectsEmptyPresharedKey },
                 { "SDK 3.10.1 editor flags empty assignments and Ctrl-Z", EditorChecksEmptyValuesAndTextModeEof },
                 { "SDK 3.10.1 rejects Unicode whitespace around keys and prefixes", ProfileRejectsNonSdkKeyWhitespace },

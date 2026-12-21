@@ -69,6 +69,8 @@ Use LF or CRLF line endings. WireSockUI rejects standalone carriage returns and 
 
 Every active `key = value` line needs a value. A later assignment or repeated section cannot repair an empty line such as `Id =`. Omit or comment out unused settings. For example, leave `# PresharedKey =` commented out unless you supply a preshared key.
 
+The new-profile template leaves SOCKS5 disabled. To use a proxy, replace the example values and remove the leading `;` from the lines you need, keeping `#@ws:` intact. If an existing profile still has an active `#@ws:Socks5Proxy = proxy.example.org:1080` example, comment it out or replace it. Secure Connect 3.10.1 refuses to start a tunnel when the configured proxy cannot be resolved.
+
 In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
 
 In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax as you type. WireSockUI checks header protection and padding when you save, import, or activate a profile, before disconnecting the current tunnel.
