@@ -169,15 +169,18 @@ namespace WireSockUI.Config
                    string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase);
         }
 
+        // The parser and editor already removed SDK whitespace. Any remaining whitespace is data.
         public static bool IsOneOf(string value, params string[] values)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
+            if (string.IsNullOrEmpty(value))
+                return false;
 
-            var trimmed = value.Trim();
+            foreach (var character in value)
+                if (character > 0x7f)
+                    return false;
 
             foreach (var item in values)
-                if (string.Equals(trimmed, item, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(value, item, StringComparison.OrdinalIgnoreCase))
                     return true;
 
             return false;
@@ -185,16 +188,13 @@ namespace WireSockUI.Config
 
         public static bool IsProtocolImitationId(string value)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
-
-            return Encoding.UTF8.GetByteCount(value.Trim()) <= 253;
+            return !string.IsNullOrWhiteSpace(value) && Encoding.UTF8.GetByteCount(value) <= 253;
         }
 
         public static bool IsQuicImitationName(string name)
         {
             // The SDK accepts UTF-8 SNI names, including underscores, but rejects ASCII controls.
-            if (string.IsNullOrEmpty(name) || Encoding.UTF8.GetByteCount(name) > 253)
+            if (!IsProtocolImitationId(name))
                 return false;
 
             foreach (var character in name)

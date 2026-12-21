@@ -929,9 +929,7 @@ namespace WireSockUI.Config
 
         private static bool IsSipImitation(Dictionary<string, string> section)
         {
-            var protocol = section.Get("Ip")?.Trim();
-            return string.Equals(protocol, "sip", StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(protocol, "sip_request", StringComparison.OrdinalIgnoreCase);
+            return ConfigValueValidator.IsOneOf(section.Get("Ip"), "sip", "sip_request");
         }
 
         private void ValidateProtocolImitation(Dictionary<string, string> section)
@@ -946,17 +944,8 @@ namespace WireSockUI.Config
             // Strict construction rejects names the legacy SDK would replace. STUN ignores the domain.
             var protocol = section.Get("Ip") ?? "quic";
             var sip = IsSipImitation(section);
-            if (!HasAmneziaV3Options)
-            {
-                if (!sip)
-                    return;
-                domain = domain.Trim();
-            }
-            else if (protocol.Any(c => c > 0x7f))
-            {
-                // Unicode whitespace can pass the legacy Trim() check but make the SDK fall back to QUIC.
-                throw new FormatException("\"Ip\" in \"Interface\" must be an ASCII protocol name.");
-            }
+            if (!HasAmneziaV3Options && !sip)
+                return;
 
             if (sip || ConfigValueValidator.IsOneOf(protocol, "dns", "dns_request"))
             {

@@ -192,6 +192,49 @@ namespace WireSockUI.Tests
             AssertProfileRejectsInterfaceOption("Ip = quic\n" + dns + "\nDisableCookies = false", "DNS imitation");
         }
 
+        private static void ImitationCountsStunIdBytes()
+        {
+            foreach (var strict in new[] { true, false })
+            {
+                var options = (strict ? "RandomTrailers = false\n" : "") + "Ip = stun\nId = \t";
+                AssertSdkProfileLoads(options + new string('a', 251) + "\u00a0 \t", strict);
+                AssertProfileRejectsInterfaceOption(options + new string('a', 252) + "\u00a0 \t", "Id");
+                AssertProfileRejectsInterfaceOption(options + "\u2003" + new string('a', 251), "Id");
+            }
+        }
+
+        private static void ImitationChecksTokenWhitespace()
+        {
+            foreach (var strict in new[] { true, false })
+            {
+                var options = (strict ? "DisableCookies = false\n" : "") + "Id = example.com\n";
+                AssertSdkProfileLoads(options + "Ip = \tQuIc \n#@ws:Ib = \tChRoMe \t", strict);
+                AssertProfileRejectsInterfaceOption(options + "Ip = quic\nIb = chrome\u00a0", "Ib");
+                AssertProfileRejectsInterfaceOption(options + "#@ws:Ib = \u2003FF", "Ib");
+                AssertProfileRejectsInterfaceOption(options + "Ip = \u00a0stun", "Ip");
+                AssertProfileRejectsInterfaceOption(options + "Ip = sip\nId = example.com\u00a0", "SIP imitation");
+            }
+        }
+
+        private static void EditorChecksImitationWhitespace()
+        {
+            using (var editor = new FrmEdit())
+            {
+                const string section = "[Interface]\n";
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, section + "Ib = chrome\u00a0"),
+                    "The editor stripped a nonbreaking space from the browser name.");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, section + "#@ws:Ip = \u2003quic"),
+                    "The editor stripped an em space from the protocol name.");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, section + "Id = " + new string('a', 252) + "\u00a0"),
+                    "The editor accepted a 254-byte imitation ID.");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, section + "Id = \u00a0"),
+                    "The editor accepted a blank imitation ID.");
+                AssertFalse(EditorHasSyntaxDiagnostics(editor,
+                    section + "Ip = \tQUIC \nIb = FF\t\nId = " + new string('a', 251) + "\u00a0"),
+                    "The editor rejected valid SDK spacing or a 253-byte imitation ID.");
+            }
+        }
+
         private static void StrictBurstRequiresPositiveMinimum()
         {
             const string strict = "RandomTrailers = false\n";

@@ -83,11 +83,15 @@ With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 b
 
 For a pre-handshake burst (`Jc > 0`) in strict mode, set the packet size bounds to `1 ≤ Jmin < Jmax ≤ 1280` bytes or omit both bounds to use the SDK defaults. This rule also applies with protocol imitation enabled. With `Jc = 0`, the burst is disabled and `Jmin = 0` remains valid with a positive `Jmax`.
 
-In strict mode, WireSockUI checks the protocol imitation domain (`Id`) before switching tunnels. The rules depend on `Ip`, which defaults to QUIC when omitted.
+For protocol imitation, supply a nonblank `Id` of **1–253 UTF-8 bytes** whenever you set `Ip` or `Ib`. This limit applies in both legacy and strict mode, including STUN. Only surrounding ASCII whitespace is trimmed. A nonbreaking space counts as two bytes in `Id` and makes an `Ip` or `Ib` name invalid.
+
+The protocol (`Ip`) defaults to QUIC. For QUIC, the browser profile (`Ib`) accepts `chrome`, `chromium`, `firefox`, `ff`, `curl` or `random` and defaults to `curl`. Protocol and browser names are case-insensitive.
+
+WireSockUI checks the format of `Id` before switching tunnels. SIP hostname checks apply in both modes. Strict mode adds DNS and QUIC checks.
 
 - **DNS** (`dns`, `dns_request`) follows the same hostname rules as **SIP** (`sip`, `sip_request`). Use up to 253 ASCII characters in dot-separated labels of 1–63 letters, digits or hyphens. Each label must start and end with a letter or digit. For example, `my-host.example.com` is valid and `my_host.example.com` is invalid.
 - **QUIC** (`quic`, `quic_initial`) accepts 1–253 UTF-8 bytes, including underscores. ASCII control characters such as tabs and DEL are invalid.
-- **STUN** (`stun`, `stun_request`) ignores the domain. The existing requirement to supply `Id` with `Ip` or `Ib` still applies.
+- **STUN** (`stun`, `stun_request`) ignores the domain after the SDK checks its length.
 
 Use unsigned decimal numbers from 0 through 4294967295 and write ranges as `low-high` with `low <= high`. WireSockUI preserves the entered range. Before switching tunnels, it checks that the installed SDK supports the requested settings in the selected adapter mode.
 
