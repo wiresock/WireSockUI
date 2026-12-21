@@ -634,6 +634,7 @@ namespace WireSockUI.Config
             ValidateRequiredPair(section, "Jmin", "Jmax");
             ValidateUIntOrdering(section, "Jmin", "Jmax");
             ValidatePreHandshakeActivation(section);
+            ValidateHeaderProtection(section);
             ValidateAmneziaGroup(section);
             ValidateAmneziaHeaderRanges(section);
             ValidateProtocolImitation(section);
@@ -869,6 +870,32 @@ namespace WireSockUI.Config
                 $"\"{firstKey}\" and \"{secondKey}\" in \"Interface\" must be specified together.");
         }
 
+        private static void ValidateHeaderProtection(Dictionary<string, string> section)
+        {
+            if (!section.TryGetValue("HeaderProtectionKey", out var key))
+                return;
+
+            // Encoding is already validated. Recognize all-zero hex and Base64 without decoding the key again.
+            var disabled = key.Length == 64
+                ? key.All(c => c == '0')
+                : key.All(c => c == 'A' || c == '=');
+            if (disabled)
+                return;
+
+            var sip = IsSipImitation(section);
+            var invalidSizes = new[] { "S1", "S2", "S3", "S4" }
+                .Where(field => !ConfigValueValidator.TryParseUIntDecimal(section.Get(field), out var size) ||
+                                size < 12 || (sip && size > 30))
+                .ToArray();
+            if (invalidSizes.Length == 0)
+                return;
+
+            var requiredSize = sip ? "12 to 30 bytes with SIP imitation" : "at least 12 bytes";
+            throw new FormatException(
+                $"A nonzero HeaderProtectionKey requires {requiredSize} for each padding size in \"Interface\". " +
+                $"Check {string.Join(", ", invalidSizes)}.");
+        }
+
         private static void ValidateAmneziaGroup(Dictionary<string, string> section)
         {
             var allKeys = new[] { "S1", "S2", "S3", "S4", "H1", "H2", "H3", "H4" };
@@ -892,15 +919,19 @@ namespace WireSockUI.Config
                     "\"Jmin\", \"Jmax\", and \"Jd\" in \"Interface\" require \"Jc\" or \"Id\" to enable pre-handshake configuration.");
         }
 
+        private static bool IsSipImitation(Dictionary<string, string> section)
+        {
+            var protocol = section.Get("Ip")?.Trim();
+            return string.Equals(protocol, "sip", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(protocol, "sip_request", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static void ValidateProtocolImitation(Dictionary<string, string> section)
         {
             if ((section.ContainsKey("Ip") || section.ContainsKey("Ib")) && !section.ContainsKey("Id"))
                 throw new FormatException("\"Ip\" and \"Ib\" in \"Interface\" require \"Id\".");
 
-            var protocol = section.Get("Ip")?.Trim();
-            if ((string.Equals(protocol, "sip", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(protocol, "sip_request", StringComparison.OrdinalIgnoreCase)) &&
-                !ConfigValueValidator.IsSipImitationHost(section.Get("Id")))
+            if (IsSipImitation(section) && !ConfigValueValidator.IsSipImitationHost(section.Get("Id")))
                 throw new FormatException(
                     "\"Id\" in \"Interface\" is not a valid SIP imitation host. Use ASCII labels of at most 63 characters.");
         }

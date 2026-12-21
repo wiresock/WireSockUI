@@ -69,15 +69,17 @@ Use LF or CRLF line endings. WireSockUI rejects a standalone carriage return bec
 
 In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
 
-In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax. The SDK checks combinations such as header protection and padding when it creates the tunnel.
+In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax as you type. WireSockUI checks header protection and padding when you save, import, or activate a profile, before disconnecting the current tunnel.
 
 | Setting | Accepted value |
 | --- | --- |
-| `HeaderProtectionKey` | 32 bytes as 64 hex digits or standard Base64 with optional final `=`. An all-zero key disables header protection. |
+| `HeaderProtectionKey` | 32 bytes as 64 hex digits or standard Base64 with optional final `=`. A nonzero key requires `S1` through `S4`. An all-zero key disables header protection. |
 | `ContentPaddingAddition` | Byte count or range |
 | `RekeyAfterTime`, `RekeyTimeout`, `RejectAfterTime`, `KeepaliveTimeout` | Use `0` or `0-0` for the default, a positive number of seconds, or a range starting at 1 or higher. `KeepaliveTimeout` controls passive keepalives. |
 | `MaxHandshakeAttempts` | Count or range |
 | `RandomTrailers`, `DisableCookies` | `on` or `off` in any case, or `1`, `0`, `t`, `T`, `f`, `F`, `true`, `True`, `TRUE`, `false`, `False`, `FALSE` |
+
+With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include the usual `H1` through `H4` settings and use values that match your peer.
 
 Use unsigned decimal numbers from 0 through 4294967295 and write ranges as `low-high` with `low <= high`. WireSockUI preserves the entered range. Before switching tunnels, it checks that the installed SDK supports the requested settings in the selected adapter mode.
 

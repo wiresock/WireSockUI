@@ -69,6 +69,84 @@ namespace WireSockUI.Tests
             AssertProfileRejectsInterfaceOption("ScriptExecTimeout = 1-3", "ScriptExecTimeout");
         }
 
+        private const string HeaderPadding =
+            "S1 = 12\nS2 = 12\nS3 = 12\nS4 = 12\nH1 = 1\nH2 = 2\nH3 = 3\nH4 = 4";
+
+        private static void AssertHeaderProtectionProfileLoads(string options)
+        {
+            var path = WriteProfileWithInterfaceOptions(options);
+            try
+            {
+                AssertTrue(new Profile(path).HasAmneziaV3Options,
+                    "An explicit header protection key must select AmneziaWG 3.x even when disabled.");
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+        }
+
+        private static void HeaderProtectionRequiresPadding()
+        {
+            var base64 = new string('A', 42) + "E";
+            foreach (var key in new[] { new string('0', 63) + "1", base64, base64 + "=" })
+            {
+                var option = "#@ws:HeaderProtectionKey = " + key;
+                var path = WriteProfileWithInterfaceOptions(option);
+                try
+                {
+                    new Profile(path);
+                    throw new InvalidOperationException("Accepted header protection without padding.");
+                }
+                catch (FormatException ex)
+                {
+                    AssertTrue(ex.Message.Contains("HeaderProtectionKey") && ex.Message.Contains("12"),
+                        "Expected an actionable header protection diagnostic.");
+                    foreach (var field in new[] { "S1", "S2", "S3", "S4" })
+                        AssertTrue(ex.Message.Contains(field), "Missing padding diagnostic for " + field);
+                    AssertFalse(ex.Message.Contains(key.TrimEnd('=')), "The diagnostic exposed the header key.");
+                }
+                finally
+                {
+                    TryDeleteFile(path);
+                }
+
+                AssertHeaderProtectionProfileLoads(option + "\n" + HeaderPadding);
+            }
+        }
+
+        private static void HeaderProtectionChecksMinimum()
+        {
+            var key = "HeaderProtectionKey = " + new string('1', 64) + "\n";
+            foreach (var field in new[] { "S1", "S2", "S3", "S4" })
+            {
+                var line = field + " = 12";
+                AssertProfileRejectsInterfaceOption(key + HeaderPadding.Replace(line, field + " = 11"), field);
+                AssertProfileRejectsInterfaceOption(key + HeaderPadding.Replace(line, ""), field);
+            }
+
+            var legacy = HeaderPadding.Replace("S3 = 12\nS4 = 12\n", "");
+            AssertProfileRejectsInterfaceOption(key + legacy, "S3");
+            AssertHeaderProtectionProfileLoads(key + "HeaderProtectionKey = " + new string('0', 64) + "\n" + legacy);
+        }
+
+        private static void HeaderProtectionChecksSipPadding()
+        {
+            var key = "HeaderProtectionKey = " + new string('1', 64) + "\n";
+            var maximum = HeaderPadding.Replace("12", "30");
+            var oversized = maximum.Replace("S4 = 30", "S4 = 31");
+            foreach (var protocol in new[] { "sip", "SIP_REQUEST" })
+            {
+                var sip = "Id = example.com\nIp = " + protocol + "\n";
+                AssertProfileRejectsInterfaceOption(sip + key + oversized, "S4");
+                AssertProfileRejectsInterfaceOption(sip + key + oversized.Replace("S1 = 30", "S1 = 31"), "S4");
+                AssertHeaderProtectionProfileLoads(sip + key + maximum);
+                AssertHeaderProtectionProfileLoads(sip + "HeaderProtectionKey = " + new string('A', 43) + "\n" + oversized);
+            }
+
+            AssertHeaderProtectionProfileLoads("Id = example.com\nIp = quic\n" + key + oversized);
+        }
+
         private static void ProfileValidatesKeepaliveRanges()
         {
             var path = WriteConfig(ValidConfig());
