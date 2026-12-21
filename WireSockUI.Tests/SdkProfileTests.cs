@@ -92,6 +92,57 @@ namespace WireSockUI.Tests
                 AssertProfileRejectsPeerOption("PersistentKeepalive = " + value, "PersistentKeepalive");
         }
 
+        private static void ProfileRejectsNonSdkKeyWhitespace()
+        {
+            AssertProfileRejectsInterfaceOption("RandomTrailers\u00a0=on", null);
+            AssertProfileRejectsInterfaceOption("\u00a0RandomTrailers = on", null);
+            AssertProfileRejectsInterfaceOption("\u00a0#@ws:RandomTrailers = on", null);
+            AssertProfileRejectsInterfaceOption("#@ws:\u2003RandomTrailers = on", null);
+            AssertProfileRejectsPeerOption("PersistentKeepalive\u00a0= 25-35", null);
+        }
+
+        private static void ProfileRejectsNonSdkValueWhitespace()
+        {
+            AssertProfileRejectsPeerOption("PersistentKeepalive = \u00a025-35", "PersistentKeepalive");
+            AssertProfileRejectsPeerOption("PersistentKeepalive = 25-35\u00a0", "PersistentKeepalive");
+            AssertProfileRejectsInterfaceOption("#@ws:RandomTrailers = on\u2003", "RandomTrailers");
+            AssertProfileRejectsInterfaceOption("RekeyTimeout = \u00a04-6", "RekeyTimeout");
+        }
+
+        private static void ProfileRejectsShadowedEmptyKeepalive()
+        {
+            AssertProfileRejectsPeerOption("PersistentKeepalive =\nPersistentKeepalive = 25-35", "PersistentKeepalive");
+            AssertProfileRejectsPeerOption("#@ws:PersistentKeepalive = \t\nPersistentKeepalive = 25", "PersistentKeepalive");
+
+            // Nonempty scalar assignments still use the last value, including a later range.
+            var path = WriteProfileWithInterfaceOptions("\t#@ws:\tRandomTrailers \t= on\t");
+            try
+            {
+                File.AppendAllText(path, "PersistentKeepalive = 25\n#@ws: PersistentKeepalive\t= 25 - 35\t\n");
+                var profile = new Profile(path);
+                AssertTrue(profile.HasAmneziaV3Options, "Expected the SDK to recognize space and tab padding.");
+                AssertEqual("25 - 35", profile.PersistentKeepAlive);
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+        }
+
+        private static void ProfileRejectsEmptyKeepaliveInEarlierSection()
+        {
+            var path = WriteConfig(ValidConfig().Replace("[Peer]", "[Peer]\nPersistentKeepalive = \t\n[Peer]") +
+                                   "PersistentKeepalive = 25-35\n");
+            try
+            {
+                AssertThrows<FormatException>(() => new Profile(path), "PersistentKeepalive");
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+        }
+
         private static void CheckSdkProfileSupport()
         {
             var path = WriteProfileWithInterfaceOptions("#@ws:DisableCookies = false");

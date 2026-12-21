@@ -85,6 +85,9 @@ namespace WireSockUI.Native
 
         public class ConfigParser
         {
+            // Match wg_config_parser.h. Unicode Trim() can turn an ignored SDK key into a recognized one.
+            private static readonly char[] SdkWhitespace = { ' ', '\t', '\n', '\r', '\f', '\v' };
+
             private static readonly HashSet<string> MultiValueKeys = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Interface\0Address", "Interface\0DNS", "Interface\0PreUp", "Interface\0PostUp",
@@ -155,17 +158,17 @@ namespace WireSockUI.Native
                 while ((line = reader.ReadLine()) != null)
                 {
                     lineNumber++;
-                    line = line.Trim();
-                    if (string.IsNullOrWhiteSpace(line) || IsComment(line))
+                    line = line.Trim(SdkWhitespace);
+                    if (line.Length == 0 || IsComment(line))
                         continue;
 
                     line = StripWireSockPrefix(line);
-                    if (string.IsNullOrWhiteSpace(line))
+                    if (line.Length == 0)
                         continue;
 
                     if (line.StartsWith("[") && line.EndsWith("]"))
                     {
-                        currentSection = line.Substring(1, line.Length - 2).Trim();
+                        currentSection = line.Substring(1, line.Length - 2).Trim(SdkWhitespace);
                         if (string.IsNullOrEmpty(currentSection))
                             throw new FormatException($"Invalid WireGuard configuration line {lineNumber}: section name is empty.");
 
@@ -175,21 +178,19 @@ namespace WireSockUI.Native
                     else
                     {
                         var parts = line.Split(new[] { '=' }, 2);
-                        var key = parts[0].Trim();
+                        var key = parts[0].Trim(SdkWhitespace);
                         // A missing delimiter can make Base64 padding look like the assignment.
                         // Never quote the resulting key, which may contain the secret itself.
                         if (parts.Length != 2 || key.Any(char.IsWhiteSpace))
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: expected \"key = value\".");
 
-                        // The SDK rejects empty 3.x assignments before projecting duplicate keys.
-                        var value = parts[1].Trim();
-                        if (currentSection == "Interface" && value.Length == 0 &&
-                            ConfigValueValidator.TryGetInterfaceExtensionRule(key, out var rule) &&
-                            rule.IsAmneziaV3 && rule.Key == key)
-                            throw new FormatException($"\"{key}\" in \"Interface\" cannot be empty.");
+                        // The SDK rejects these lines before a later key or section can replace them.
+                        var value = parts[1].Trim(SdkWhitespace);
+                        if (value.Length == 0 && RequiresNonEmptyAssignment(currentSection, key))
+                            throw new FormatException($"\"{key}\" in \"{currentSection}\" cannot be empty.");
 
-                        if (string.IsNullOrWhiteSpace(key))
+                        if (key.Length == 0)
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: key name is empty.");
 
@@ -204,6 +205,16 @@ namespace WireSockUI.Native
                         Sections[currentSection].KeyValues[key].Add(value);
                     }
                 }
+            }
+
+            private static bool RequiresNonEmptyAssignment(string section, string key)
+            {
+                if (section == "Peer")
+                    return key == "PersistentKeepalive";
+
+                return section == "Interface" &&
+                       ConfigValueValidator.TryGetInterfaceExtensionRule(key, out var rule) &&
+                       rule.IsAmneziaV3 && rule.Key == key;
             }
 
             public IEnumerable<string> GetSectionNames()
@@ -233,7 +244,7 @@ namespace WireSockUI.Native
                 if (!IsWireSockDirective(line))
                     return line;
 
-                return line.Substring(5).Trim();
+                return line.Substring(5);
             }
 
             private static bool IsWireSockDirective(string line)
