@@ -909,7 +909,7 @@ namespace WireSockUI.Config
                     $"Amnezia configuration in \"Interface\" is incomplete. Missing: {string.Join(", ", missingKeys)}.");
         }
 
-        private static void ValidatePreHandshakeActivation(Dictionary<string, string> section)
+        private void ValidatePreHandshakeActivation(Dictionary<string, string> section)
         {
             if (!(section.ContainsKey("Jmin") || section.ContainsKey("Jmax") || section.ContainsKey("Jd")))
                 return;
@@ -917,6 +917,14 @@ namespace WireSockUI.Config
             if (!section.ContainsKey("Jc") && !section.ContainsKey("Id"))
                 throw new FormatException(
                     "\"Jmin\", \"Jmax\", and \"Jd\" in \"Interface\" require \"Jc\" or \"Id\" to enable pre-handshake configuration.");
+
+            // The strict SDK rejects a zero minimum for active bursts, even with protocol imitation.
+            if (HasAmneziaV3Options &&
+                ConfigValueValidator.TryParseUIntDecimal(section.Get("Jc"), out var count) && count > 0 &&
+                ConfigValueValidator.TryParseUIntDecimal(section.Get("Jmin"), out var minimum) && minimum == 0)
+                throw new FormatException(
+                    "In AmneziaWG 3.x mode with Jc greater than zero, set Jmin to at least 1 byte " +
+                    "or omit both Jmin and Jmax to use the SDK defaults.");
         }
 
         private static bool IsSipImitation(Dictionary<string, string> section)

@@ -166,6 +166,8 @@ namespace WireSockUI.Tests
                 { "SDK 3.10.1 imitation validates strict DNS hostnames", StrictDnsValidatesImitationHost },
                 { "SDK 3.10.1 imitation validates explicit and default QUIC names", StrictQuicValidatesImitationName },
                 { "SDK 3.10.1 imitation respects legacy mode and STUN", ImitationValidationRespectsMode },
+                { "SDK 3.10.1 Jmin rejects zero for active strict bursts", StrictBurstRequiresPositiveMinimum },
+                { "SDK 3.10.1 Jmin checks the final values with imitation", StrictBurstValidatesMinimumWithImitation },
                 { "SDK 3.10.1 validates persistent keepalive ranges", ProfileValidatesKeepaliveRanges },
                 { "SDK 3.10.1 validates duration ranges separately from counts", ProfileValidatesAmneziaTimers },
                 { "SDK 3.10.1 editor marks zero-based duration ranges", EditorValidatesAmneziaTimers },

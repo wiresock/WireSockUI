@@ -81,6 +81,8 @@ In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3
 
 With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include the usual `H1` through `H4` settings and use values that match your peer.
 
+For a pre-handshake burst (`Jc > 0`) in strict mode, set the packet size bounds to `1 ≤ Jmin < Jmax ≤ 1280` bytes or omit both bounds to use the SDK defaults. This rule also applies with protocol imitation enabled. With `Jc = 0`, the burst is disabled and `Jmin = 0` remains valid with a positive `Jmax`.
+
 In strict mode, WireSockUI checks the protocol imitation domain (`Id`) before switching tunnels. The rules depend on `Ip`, which defaults to QUIC when omitted.
 
 - **DNS** (`dns`, `dns_request`) follows the same hostname rules as **SIP** (`sip`, `sip_request`). Use up to 253 ASCII characters in dot-separated labels of 1–63 letters, digits or hyphens. Each label must start and end with a letter or digit. For example, `my-host.example.com` is valid and `my_host.example.com` is invalid.

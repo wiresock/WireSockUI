@@ -160,7 +160,7 @@ namespace WireSockUI.Tests
                 foreach (var invalid in invalidHosts)
                     AssertProfileRejectsInterfaceOption(options + invalid, "DNS imitation");
 
-                AssertImitationProfileLoads(options + new string('a', 63) + ".xn--p1ai", true);
+                AssertSdkProfileLoads(options + new string('a', 63) + ".xn--p1ai", true);
             }
         }
 
@@ -172,8 +172,8 @@ namespace WireSockUI.Tests
                 foreach (var control in new[] { '\t', '\u001f', '\u007f' })
                     AssertProfileRejectsInterfaceOption(options + "bad" + control + "host", "QUIC imitation");
 
-                AssertImitationProfileLoads(options + "my_host.example.com", true);
-                AssertImitationProfileLoads(options + new string('\u00e9', 126) + "a", true);
+                AssertSdkProfileLoads(options + "my_host.example.com", true);
+                AssertSdkProfileLoads(options + new string('\u00e9', 126) + "a", true);
                 AssertProfileRejectsInterfaceOption(options + new string('\u00e9', 127), "Id");
                 AssertProfileRejectsInterfaceOption(options + new string('a', 252) + "\u00a0", "Id");
             }
@@ -182,17 +182,38 @@ namespace WireSockUI.Tests
         private static void ImitationValidationRespectsMode()
         {
             const string dns = "Id = my_host.example.com\nIp = dns";
-            AssertImitationProfileLoads(dns, false);
-            AssertImitationProfileLoads("Ip = quic\nId = bad\thost", false);
+            AssertSdkProfileLoads(dns, false);
+            AssertSdkProfileLoads("Ip = quic\nId = bad\thost", false);
             foreach (var protocol in new[] { "stun", "STUN_REQUEST" })
-                AssertImitationProfileLoads("Ip = " + protocol + "\nId = bad\thost\nDisableCookies = false", true);
+                AssertSdkProfileLoads("Ip = " + protocol + "\nId = bad\thost\nDisableCookies = false", true);
 
             AssertProfileRejectsInterfaceOption("Ip = stun\u00a0\nId = bad\thost\nDisableCookies = false", "Ip");
-            AssertImitationProfileLoads("DisableCookies = false\n" + dns + "\nIp = quic", true);
+            AssertSdkProfileLoads("DisableCookies = false\n" + dns + "\nIp = quic", true);
             AssertProfileRejectsInterfaceOption("Ip = quic\n" + dns + "\nDisableCookies = false", "DNS imitation");
         }
 
-        private static void AssertImitationProfileLoads(string options, bool strict)
+        private static void StrictBurstRequiresPositiveMinimum()
+        {
+            const string strict = "RandomTrailers = false\n";
+            const string bounds = "Jmin = 0\nJmax = 100";
+
+            AssertSdkProfileLoads("Jc = 1\n" + bounds, false);
+            AssertSdkProfileLoads(strict + "Jc = 0\n" + bounds, true);
+            AssertSdkProfileLoads(strict + "Jc = 1", true);
+            AssertSdkProfileLoads(strict + "Jc = 1\nJmin = 1\nJmax = 100", true);
+            AssertProfileRejectsInterfaceOption(strict + "Jc = 1\n" + bounds, "Jmin");
+        }
+
+        private static void StrictBurstValidatesMinimumWithImitation()
+        {
+            const string options = "Id = example.com\nIp = dns\n#@ws:Jmin = 00\nJmax = 100\nRekeyTimeout = 0";
+            AssertSdkProfileLoads(options, true);
+            AssertSdkProfileLoads(options + "\nJc = 1\nJc = 0", true);
+            AssertSdkProfileLoads(options + "\nJc = 1\nJmin = 1", true);
+            AssertProfileRejectsInterfaceOption(options + "\nJc = 0\n#@ws:Jc = 01", "Jmin");
+        }
+
+        private static void AssertSdkProfileLoads(string options, bool strict)
         {
             var path = WriteProfileWithInterfaceOptions(options);
             try
