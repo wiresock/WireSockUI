@@ -12,6 +12,14 @@ namespace WireSockUI.Native
     {
         private const int MaxDiagnosticTokenCodeUnits = 160;
 
+        // Match wg_config_parser.h. Unicode Trim() can turn an ignored SDK key into a recognized one.
+        private static readonly char[] SdkWhitespace = { ' ', '\t', '\n', '\r', '\f', '\v' };
+
+        internal static string TrimSdkWhitespace(string value)
+        {
+            return value.Trim(SdkWhitespace);
+        }
+
         internal static string EscapeDiagnosticToken(string value)
         {
             if (value == null)
@@ -85,9 +93,6 @@ namespace WireSockUI.Native
 
         public class ConfigParser
         {
-            // Match wg_config_parser.h. Unicode Trim() can turn an ignored SDK key into a recognized one.
-            private static readonly char[] SdkWhitespace = { ' ', '\t', '\n', '\r', '\f', '\v' };
-
             private static readonly HashSet<string> MultiValueKeys = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Interface\0Address", "Interface\0DNS", "Interface\0PreUp", "Interface\0PostUp",
@@ -158,7 +163,7 @@ namespace WireSockUI.Native
                 while ((line = reader.ReadLine()) != null)
                 {
                     lineNumber++;
-                    line = line.Trim(SdkWhitespace);
+                    line = TrimSdkWhitespace(line);
                     if (line.Length == 0 || IsComment(line))
                         continue;
 
@@ -168,7 +173,7 @@ namespace WireSockUI.Native
 
                     if (line.StartsWith("[") && line.EndsWith("]"))
                     {
-                        currentSection = line.Substring(1, line.Length - 2).Trim(SdkWhitespace);
+                        currentSection = TrimSdkWhitespace(line.Substring(1, line.Length - 2));
                         if (string.IsNullOrEmpty(currentSection))
                             throw new FormatException($"Invalid WireGuard configuration line {lineNumber}: section name is empty.");
 
@@ -178,7 +183,7 @@ namespace WireSockUI.Native
                     else
                     {
                         var parts = line.Split(new[] { '=' }, 2);
-                        var key = parts[0].Trim(SdkWhitespace);
+                        var key = TrimSdkWhitespace(parts[0]);
                         // A missing delimiter can make Base64 padding look like the assignment.
                         // Never quote the resulting key, which may contain the secret itself.
                         if (parts.Length != 2 || key.Any(char.IsWhiteSpace))
@@ -186,7 +191,7 @@ namespace WireSockUI.Native
                                 $"Invalid WireGuard configuration line {lineNumber}: expected \"key = value\".");
 
                         // The SDK rejects these lines before a later key or section can replace them.
-                        var value = parts[1].Trim(SdkWhitespace);
+                        var value = TrimSdkWhitespace(parts[1]);
                         if (value.Length == 0 && RequiresNonEmptyAssignment(currentSection, key))
                             throw new FormatException($"\"{key}\" in \"{currentSection}\" cannot be empty.");
 

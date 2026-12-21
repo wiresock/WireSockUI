@@ -175,30 +175,79 @@ namespace WireSockUI.Tests
             }
         }
 
-        private static void EditorValidatesSdkProfileValues()
+        private static bool EditorHasSyntaxDiagnostics(FrmEdit editor, string profileText)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            GetRequiredPrivateControl<RichTextBox>(editor, "txtEditor").Text = profileText;
+            typeof(FrmEdit).GetMethod("ApplySyntaxHighlighting", flags).Invoke(editor, null);
+            return (bool)typeof(FrmEdit).GetField("_hasSyntaxDiagnostics", flags).GetValue(editor);
+        }
+
+        private static void EditorValidatesSdkProfileValues()
+        {
             using (var editor = new FrmEdit())
             {
-                var text = (RichTextBox)typeof(FrmEdit).GetField("txtEditor", flags).GetValue(editor);
-                var highlight = typeof(FrmEdit).GetMethod("ApplySyntaxHighlighting", flags);
-                var diagnostics = typeof(FrmEdit).GetField("_hasSyntaxDiagnostics", flags);
                 var valid = ValidConfig().Replace("[Interface]", "[Interface]\n" + AmneziaV3Options) +
                             "PersistentKeepalive = 25-35\n";
-                text.Text = valid;
-                highlight.Invoke(editor, null);
-                AssertFalse((bool)diagnostics.GetValue(editor), "The editor flagged a valid SDK profile.");
+                AssertFalse(EditorHasSyntaxDiagnostics(editor, valid), "The editor flagged a valid SDK profile.");
 
                 var invalidProfiles = new[]
                 {
                     valid.Replace("25-35", "35-25"), valid.Replace("oN", "yes"), valid.Replace("24-40", "24-")
                 };
                 foreach (var invalid in invalidProfiles)
+                    AssertTrue(EditorHasSyntaxDiagnostics(editor, invalid), "The editor missed an invalid SDK value.");
+            }
+        }
+
+        private static void EditorFlagsMalformedSdkKeys()
+        {
+            using (var editor = new FrmEdit())
+            {
+                var invalidProfiles = new[]
                 {
-                    text.Text = invalid;
-                    highlight.Invoke(editor, null);
-                    AssertTrue((bool)diagnostics.GetValue(editor), "The editor missed an invalid SDK value.");
-                }
+                    "[Peer]\nPersistentKeepalive\u00a0= 25-35",
+                    "[Interface]\n\u00a0RandomTrailers = on",
+                    "[Interface]\n\u00a0#@ws:RandomTrailers = on",
+                    "[Interface]\n#@ws:\u2003RandomTrailers = on",
+                    "[Interface]\n#@ws:RandomTrailers on"
+                };
+                foreach (var invalid in invalidProfiles)
+                    AssertTrue(EditorHasSyntaxDiagnostics(editor, invalid), "The editor skipped a malformed SDK assignment.");
+
+                AssertFalse(EditorHasSyntaxDiagnostics(editor,
+                    "[Interface]\n\t#@ws:\tRandomTrailers \t= on\t\n\n; comment\u00a0\n#@WS:ignored\n#@ws:\n"),
+                    "The editor should clear warnings for valid spacing, comments and a bare extension prefix.");
+            }
+        }
+
+        private static void EditorChecksSdkValueWhitespace()
+        {
+            using (var editor = new FrmEdit())
+            {
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Peer]\nPersistentKeepalive = 25-35\u00a0\n"),
+                    "The editor stripped a trailing nonbreaking space from a keepalive range.");
+                var text = GetRequiredPrivateControl<RichTextBox>(editor, "txtEditor");
+                text.Select(text.Text.IndexOf("25-35", StringComparison.Ordinal), 1);
+                AssertTrue(text.SelectionFont.Underline, "The malformed range should be visibly underlined.");
+
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Interface]\n#@ws:RandomTrailers = on\u2003"),
+                    "The editor stripped a trailing em space from a boolean.");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Interface]\nRekeyTimeout = \u00a04-6"),
+                    "The editor stripped a leading nonbreaking space from a range.");
+                AssertFalse(EditorHasSyntaxDiagnostics(editor, "[Peer]\r\nPersistentKeepalive =\t25 - 35 \t\r\n"),
+                    "The editor should accept spaces and tabs around range bounds.");
+            }
+        }
+
+        private static void EditorChecksSdkSectionWhitespace()
+        {
+            using (var editor = new FrmEdit())
+            {
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Interface\u00a0]\nRandomTrailers = on"),
+                    "The editor accepted a nonbreaking space in the section name.");
+                AssertFalse(EditorHasSyntaxDiagnostics(editor, "[\tInterface ]\nRandomTrailers = on"),
+                    "The editor should accept SDK whitespace in section names.");
             }
         }
     }
