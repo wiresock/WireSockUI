@@ -16,10 +16,16 @@ namespace WireSockUI.Forms
         // complete profile validation still runs when the user saves.
         internal const int MaximumSyntaxHighlightCharacters = 64 * 1024;
 
+        // Keep spacing within the line and leave non-SDK whitespace for validation.
+        // Capture malformed lines too, so a bad key or prefix cannot disappear from highlighting.
         private static readonly Regex ProfileMatch =
             new Regex(
-                @"^\s*((?<comment>[;#](?!(?-i:@ws:)).*)|(?<section>\[[^\]\r\n]+\])|(?:(?<prefix>(?-i:#@ws:))\s*)?(?<key>[a-zA-Z0-9]+)[ \t]*=[ \t]*(?<value>.*?))\s*$",
-                RegexOptions.Multiline | RegexOptions.Compiled | RegexOptions.IgnoreCase);
+                @"^[ \t\f\v]*(?:" +
+                @"(?<comment>(?:;|#(?!@ws:)|#@ws:#)[^\r\n]*|#@ws:[ \t\f\v]*)|" +
+                @"(?:#@ws:)?(?<section>\[[^\]\r\n]+\])[ \t\f\v]*|" +
+                @"(?:#@ws:[ \t\f\v]*)?(?<key>[a-zA-Z0-9]+)[ \t\f\v]*=[ \t\f\v]*(?<value>[^\r\n]*)|" +
+                @"(?<invalid>[^ \t\f\v\r\n][^\r\n]*))\r?$",
+                RegexOptions.Multiline | RegexOptions.Compiled);
 
         private static readonly Regex MultiValueMatch =
             new Regex(@"[^,]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -119,7 +125,8 @@ namespace WireSockUI.Forms
                 if (match.Groups["section"].Success)
                 {
                     var sectionToken = match.Groups["section"].Value;
-                    currentSection = sectionToken.Substring(1, sectionToken.Length - 2).Trim();
+                    currentSection = WireguardConfigParser.TrimSdkWhitespace(
+                        sectionToken.Substring(1, sectionToken.Length - 2));
 
                     // The SDK resets a repeated section, so only the final canonical
                     // Interface section contributes the displayed derived key.
@@ -134,9 +141,7 @@ namespace WireSockUI.Forms
                         StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                privateKey = match.Groups["value"].Success
-                    ? match.Groups["value"].Value
-                    : null;
+                privateKey = WireguardConfigParser.TrimSdkWhitespace(match.Groups["value"].Value);
             }
 
             if (string.IsNullOrWhiteSpace(privateKey))
@@ -197,6 +202,15 @@ namespace WireSockUI.Forms
 
                     foreach (Match m in ProfileMatch.Matches(profileText))
                     {
+                        var invalid = m.Groups["invalid"];
+                        if (invalid.Success || profileText.IndexOf('\u001a', m.Index, m.Length) >= 0)
+                        {
+                            txtEditor.Select(m.Index, m.Length);
+                            txtEditor.UnderlineSelection();
+                            hasErrors = true;
+                            continue;
+                        }
+
                         if (m.Groups["comment"].Success)
                         {
                             txtEditor.SelectionStart = m.Groups["comment"].Index;
@@ -226,7 +240,8 @@ namespace WireSockUI.Forms
                                 _editorBoldFont ?? _editorRegularFont ?? txtEditor.Font;
 
                             var sectionToken = m.Groups["section"].Value;
-                            currentSection = sectionToken.Substring(1, sectionToken.Length - 2).Trim();
+                            currentSection = WireguardConfigParser.TrimSdkWhitespace(
+                                sectionToken.Substring(1, sectionToken.Length - 2));
                             if (!Profile.IsCanonicalSectionName(currentSection))
                             {
                                 txtEditor.UnderlineSelection();
@@ -255,16 +270,17 @@ namespace WireSockUI.Forms
                             }
 
                             var key = (canonicalKey ?? enteredKey).ToLowerInvariant();
-                            var value = string.Empty;
-
-                            if (m.Groups["value"].Success)
+                            var value = WireguardConfigParser.TrimSdkWhitespace(m.Groups["value"].Value);
+                            if (value.Length == 0)
                             {
-                                txtEditor.SelectionStart = m.Groups["value"].Index;
-                                txtEditor.SelectionLength = m.Groups["value"].Length;
-                                txtEditor.SelectionColor = Color.DarkGreen;
-
-                                value = m.Groups["value"].Value;
+                                // The SDK rejects the assignment even if a later line replaces it.
+                                txtEditor.UnderlineSelection();
+                                hasErrors = true;
+                                continue;
                             }
+
+                            txtEditor.Select(m.Groups["value"].Index, value.Length);
+                            txtEditor.SelectionColor = Color.DarkGreen;
 
                             if (!supportedKey)
                                 continue;
@@ -287,49 +303,19 @@ namespace WireSockUI.Forms
                             {
                                 // base64 256-bit keys
                                 case "privatekey":
-                                    {
-                                        if (string.IsNullOrEmpty(value))
-                                        {
-                                            txtEditor.UnderlineSelection();
-                                            hasErrors = true;
-                                        }
-                                        else
-                                        {
-                                            try
-                                            {
-                                                var binaryKey = Convert.FromBase64String(value);
-                                                if (binaryKey.Length != 32)
-                                                    throw new FormatException();
-                                            }
-                                            catch (FormatException)
-                                            {
-                                                txtEditor.UnderlineSelection();
-                                                hasErrors = true;
-                                            }
-                                        }
-                                    }
-                                    break;
                                 case "publickey":
                                 case "presharedkey":
                                     {
-                                        if (key == "publickey" && string.IsNullOrWhiteSpace(value))
+                                        try
+                                        {
+                                            if (Convert.FromBase64String(value).Length != 32)
+                                                throw new FormatException();
+                                        }
+                                        catch (FormatException)
                                         {
                                             txtEditor.UnderlineSelection();
                                             hasErrors = true;
                                         }
-                                        else if (!string.IsNullOrEmpty(value))
-                                            try
-                                            {
-                                                var binaryKey = Convert.FromBase64String(value);
-
-                                                if (binaryKey.Length != 32)
-                                                    throw new FormatException();
-                                            }
-                                            catch (FormatException)
-                                            {
-                                                txtEditor.UnderlineSelection();
-                                                hasErrors = true;
-                                            }
                                     }
                                     break;
                                 // IPv4/IPv6 CIDR notation values
@@ -401,6 +387,12 @@ namespace WireSockUI.Forms
                                     }
                                     break;
                                 case "persistentkeepalive":
+                                    if (!ConfigValueValidator.IsUInt32ValueOrRange(value))
+                                    {
+                                        txtEditor.UnderlineSelection();
+                                        hasErrors = true;
+                                    }
+                                    break;
                                 case "scriptexectimeout":
                                     if (!ConfigValueValidator.IsUIntDecimalInRange(value, 0, uint.MaxValue))
                                     {

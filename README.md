@@ -63,6 +63,42 @@ WireSock-specific options use the SDK's case-sensitive `#@ws:` extension syntax,
 
 Keep WireSockUI and the official WireSock Secure Connect CLI/SDK current when adopting newly released directives. Profiles containing `PreUp`, `PostUp`, `PreDown`, or `PostDown` script hooks are treated as privileged code and require confirmation before they are saved or activated.
 
+### Secure Connect 3.10.1 profiles
+
+Use LF or CRLF line endings. WireSockUI rejects standalone carriage returns and Ctrl-Z (`U+001A`). On Windows, the SDK stops reading a plain `.conf` file at Ctrl-Z, even inside a comment.
+
+Every active `key = value` line needs a value. A later assignment or repeated section cannot repair an empty line such as `Id =`. Omit or comment out unused settings. For example, leave `# PresharedKey =` commented out unless you supply a preshared key.
+
+The new-profile template leaves SOCKS5 disabled. To use a proxy, replace the example values and remove the leading `;` from the lines you need, keeping `#@ws:` intact. If an existing profile still has an active `#@ws:Socks5Proxy = proxy.example.org:1080` example, comment it out or replace it. Secure Connect 3.10.1 refuses to start a tunnel when the configured proxy cannot be resolved.
+
+In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
+
+In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax as you type. WireSockUI checks header protection and padding when you save, import, or activate a profile, before disconnecting the current tunnel.
+
+| Setting | Accepted value |
+| --- | --- |
+| `HeaderProtectionKey` | 32 bytes as 64 hex digits or standard Base64 with optional final `=`. A nonzero key requires `S1` through `S4`. An all-zero key disables header protection. |
+| `ContentPaddingAddition` | Byte count or range |
+| `RekeyAfterTime`, `RekeyTimeout`, `RejectAfterTime`, `KeepaliveTimeout` | Use `0` or `0-0` for the default, a positive number of seconds, or a range starting at 1 or higher. `KeepaliveTimeout` controls passive keepalives. |
+| `MaxHandshakeAttempts` | Count or range |
+| `RandomTrailers`, `DisableCookies` | `on` or `off` in any case, or `1`, `0`, `t`, `T`, `f`, `F`, `true`, `True`, `TRUE`, `false`, `False`, `FALSE` |
+
+With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include `H1` through `H4` and use values that match your peer. To select a header's default, set it to `0` or `0-0`. Empty and whitespace-only header values are invalid.
+
+For a pre-handshake burst (`Jc > 0`) in strict mode, set the packet size bounds to `1 ≤ Jmin < Jmax ≤ 1280` bytes or omit both bounds to use the SDK defaults. This rule also applies with protocol imitation enabled. With `Jc = 0`, the burst is disabled and `Jmin = 0` remains valid with a positive `Jmax`.
+
+For protocol imitation, supply a nonblank `Id` of **1–253 UTF-8 bytes** whenever you set `Ip` or `Ib`. This limit applies in both legacy and strict mode, including STUN. Only surrounding ASCII whitespace is trimmed. A nonbreaking space counts as two bytes in `Id` and makes an `Ip` or `Ib` name invalid.
+
+The protocol (`Ip`) defaults to QUIC. For QUIC, the browser profile (`Ib`) accepts `chrome`, `chromium`, `firefox`, `ff`, `curl` or `random` and defaults to `curl`. Protocol and browser names are case-insensitive.
+
+WireSockUI checks the format of `Id` before switching tunnels. SIP hostname checks apply in both modes. Strict mode adds DNS and QUIC checks.
+
+- **DNS** (`dns`, `dns_request`) follows the same hostname rules as **SIP** (`sip`, `sip_request`). Use up to 253 ASCII characters in dot-separated labels of 1–63 letters, digits or hyphens. Each label must start and end with a letter or digit. For example, `my-host.example.com` is valid and `my_host.example.com` is invalid.
+- **QUIC** (`quic`, `quic_initial`) accepts 1–253 UTF-8 bytes, including underscores. ASCII control characters such as tabs and DEL are invalid.
+- **STUN** (`stun`, `stun_request`) ignores the domain after the SDK checks its length.
+
+Use unsigned decimal numbers from 0 through 4294967295 and write ranges as `low-high` with `low <= high`. WireSockUI preserves the entered range. Before switching tunnels, it checks that the installed SDK supports the requested settings in the selected adapter mode.
+
 ## Windows and package variants
 
 | Package | Intended platform | Difference |
@@ -116,6 +152,8 @@ WireSockUI deliberately keeps the interface small and conventional. For a modern
 Both choices use the WireSock platform; choose WireSockUI for a minimal file-oriented workflow and the full application for the complete desktop experience.
 
 ## Building from source
+
+The [SDK contract](sdk-contract/SDK_REVISION) pins the WireSock Secure Connect `v3.10.1` release. Run `./scripts/Verify-WgboosterContract.ps1 -SdkRoot ./sdk-contract` to check all 40 published export ordinals, the managed imports and the native exports used to detect profile support. New exports must use unique names and unused ordinals. Run `./scripts/Verify-WgboosterContract.Tests.ps1` to test the verifier against temporary SDK copies.
 
 Visual Studio Build Tools with the C++ workload, a Windows SDK, and the repository-pinned .NET SDK are required. The example below builds and tests x64; replace `x64` with `x86` or `ARM64` as needed.
 

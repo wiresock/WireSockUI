@@ -8,6 +8,11 @@ namespace WireSockUI.Config
     {
         public const uint MaximumAmneziaPadding = 1279;
 
+        private static readonly HashSet<string> AmneziaBooleanSpellings = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "1", "t", "T", "true", "True", "TRUE", "0", "f", "F", "false", "False", "FALSE"
+        };
+
         private static readonly ConfigValueRule[] InterfaceExtensionRuleList =
         {
             new ConfigValueRule("Jc", value => IsUIntDecimalInRange(value, 0, 128), "0...128"),
@@ -37,7 +42,17 @@ namespace WireSockUI.Config
                 "one of: quic, quic_initial, dns, dns_request, sip, sip_request, stun, stun_request"),
             new ConfigValueRule("Ib",
                 value => IsOneOf(value, "chrome", "chromium", "firefox", "ff", "curl", "random"),
-                "one of: chrome, chromium, firefox, ff, curl, random")
+                "one of: chrome, chromium, firefox, ff, curl, random"),
+            new ConfigValueRule("HeaderProtectionKey", IsHeaderProtectionKey,
+                "32 bytes in hexadecimal or standard Base64", isAmneziaV3: true),
+            AmneziaRange("ContentPaddingAddition"),
+            AmneziaTimer("RekeyAfterTime"),
+            AmneziaTimer("RekeyTimeout"),
+            AmneziaTimer("RejectAfterTime"),
+            AmneziaTimer("KeepaliveTimeout"),
+            AmneziaRange("MaxHandshakeAttempts"),
+            new ConfigValueRule("RandomTrailers", IsAmneziaBoolean, "on or off", isAmneziaV3: true),
+            new ConfigValueRule("DisableCookies", IsAmneziaBoolean, "on or off", isAmneziaV3: true)
         };
 
         private static readonly Dictionary<string, ConfigValueRule> InterfaceExtensionRuleLookup =
@@ -50,11 +65,73 @@ namespace WireSockUI.Config
             return InterfaceExtensionRuleLookup.TryGetValue(key ?? string.Empty, out rule);
         }
 
+        private static ConfigValueRule AmneziaRange(string key)
+        {
+            return new ConfigValueRule(key, IsUInt32ValueOrRange,
+                $"0...{uint.MaxValue} or an ordered range", isAmneziaV3: true);
+        }
+
+        private static ConfigValueRule AmneziaTimer(string key)
+        {
+            // The SDK treats (0, 0) as the default, but a running timer must never draw zero.
+            return new ConfigValueRule(key, value =>
+                    TryParseSdkRange(value, out var low, out var high) && (low > 0 || high == 0),
+                $"0 or 0-0 for the default, or 1...{uint.MaxValue} seconds as a value or ordered range",
+                isAmneziaV3: true);
+        }
+
+        internal static bool IsUInt32ValueOrRange(string value)
+        {
+            return TryParseSdkRange(value, out _, out _);
+        }
+
+        private static bool TryParseSdkRange(string value, out uint low, out uint high)
+        {
+            low = high = 0;
+            return value != null && value.Length <= Profile.MaxNumericValueCharacters &&
+                   TryParseUIntRange(value, out low, out high);
+        }
+
+        private static bool IsHeaderProtectionKey(string value)
+        {
+            if (value == null)
+                return false;
+
+            if (value.Length == 64)
+            {
+                foreach (var character in value)
+                    if (!Uri.IsHexDigit(character))
+                        return false;
+
+                return true;
+            }
+
+            if (value.Length == 43)
+                value += "=";
+            if (value.Length != 44 || value[43] != '=')
+                return false;
+
+            try
+            {
+                // Round-tripping also rejects whitespace and nonzero unused Base64 bits.
+                var bytes = Convert.FromBase64String(value);
+                return bytes.Length == 32 && Convert.ToBase64String(bytes) == value;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsAmneziaBoolean(string value)
+        {
+            return string.Equals(value, "on", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(value, "off", StringComparison.OrdinalIgnoreCase) ||
+                   AmneziaBooleanSpellings.Contains(value);
+        }
+
         public static bool IsUIntDecimalInRange(string value, uint minValue, uint maxValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
-
             return TryParseUIntDecimal(value, out var intValue) &&
                    intValue >= minValue &&
                    intValue <= maxValue;
@@ -62,23 +139,19 @@ namespace WireSockUI.Config
 
         public static bool IsUIntOrRange(string value, uint minValue, uint maxValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
+            return value != null && TryParseUIntRange(value, out var low, out var high) &&
+                   low >= minValue && high <= maxValue;
+        }
 
+        private static bool TryParseUIntRange(string value, out uint low, out uint high)
+        {
+            low = high = 0;
             var parts = value.Split('-');
-            if (parts.Length == 0 || parts.Length > 2)
+            if (parts.Length > 2 || !TryParseUIntDecimal(parts[0], out low))
                 return false;
 
-            if (!TryParseUIntDecimal(parts[0], out var first) || first < minValue || first > maxValue)
-                return false;
-
-            if (parts.Length == 1)
-                return true;
-
-            return TryParseUIntDecimal(parts[1], out var second) &&
-                   second >= minValue &&
-                   second <= maxValue &&
-                   first <= second;
+            high = low;
+            return parts.Length == 1 || (TryParseUIntDecimal(parts[1], out high) && low <= high);
         }
 
         public static bool IsBool(string value)
@@ -91,15 +164,18 @@ namespace WireSockUI.Config
                    string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase);
         }
 
+        // The parser and editor already removed SDK whitespace. Any remaining whitespace is data.
         public static bool IsOneOf(string value, params string[] values)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
+            if (string.IsNullOrEmpty(value))
+                return false;
 
-            var trimmed = value.Trim();
+            foreach (var character in value)
+                if (character > 0x7f)
+                    return false;
 
             foreach (var item in values)
-                if (string.Equals(trimmed, item, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(value, item, StringComparison.OrdinalIgnoreCase))
                     return true;
 
             return false;
@@ -107,18 +183,27 @@ namespace WireSockUI.Config
 
         public static bool IsProtocolImitationId(string value)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
-
-            return Encoding.UTF8.GetByteCount(value.Trim()) <= 253;
+            return !string.IsNullOrWhiteSpace(value) && Encoding.UTF8.GetByteCount(value) <= 253;
         }
 
-        public static bool IsSipImitationHost(string value)
+        public static bool IsQuicImitationName(string name)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            // The SDK accepts UTF-8 SNI names, including underscores, but rejects ASCII controls.
+            if (!IsProtocolImitationId(name))
                 return false;
 
-            var host = value.Trim();
+            foreach (var character in name)
+                if (character < 0x20 || character == 0x7f)
+                    return false;
+
+            return true;
+        }
+
+        public static bool IsImitationHost(string host)
+        {
+            if (string.IsNullOrWhiteSpace(host))
+                return false;
+
             if (Encoding.UTF8.GetByteCount(host) > 253 || host[0] == '.' || host[0] == '-' ||
                 host[host.Length - 1] == '.' || host[host.Length - 1] == '-')
                 return false;
@@ -167,7 +252,7 @@ namespace WireSockUI.Config
             if (value == null)
                 return false;
 
-            var trimmed = value.Trim();
+            var trimmed = value.Trim(' ', '\t');
             if (trimmed.Length == 0)
                 return false;
 
@@ -180,11 +265,13 @@ namespace WireSockUI.Config
 
         internal sealed class ConfigValueRule
         {
-            public ConfigValueRule(string key, Func<string, bool> isValid, string expectedValueDescription)
+            public ConfigValueRule(string key, Func<string, bool> isValid, string expectedValueDescription,
+                bool isAmneziaV3 = false)
             {
                 Key = key;
                 IsValid = isValid;
                 ExpectedValueDescription = expectedValueDescription;
+                IsAmneziaV3 = isAmneziaV3;
             }
 
             public string Key { get; }
@@ -192,6 +279,8 @@ namespace WireSockUI.Config
             public Func<string, bool> IsValid { get; }
 
             public string ExpectedValueDescription { get; }
+
+            public bool IsAmneziaV3 { get; }
         }
     }
 }

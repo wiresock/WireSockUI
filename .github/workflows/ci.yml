@@ -99,6 +99,10 @@ jobs:
         shell: pwsh
         run: ./scripts/Verify-WgboosterContract.ps1 -SdkRoot ./sdk-contract
 
+      - name: Test SDK export ordinal verification
+        shell: pwsh
+        run: ./scripts/Verify-WgboosterContract.Tests.ps1
+
   test:
     name: test (${{ matrix.configuration }}, ${{ matrix.platform }})
     needs: version

@@ -43,9 +43,7 @@ namespace WireSockUI.Config
         private static readonly string[] SupportedInterfaceKeys =
         {
             "PrivateKey", "Address", "DNS", "MTU", "ListenPort", "ScriptExecTimeout", "PreUp",
-            "PostUp", "PreDown", "PostDown", "VirtualAdapterMode", "EnableDefaultGateway",
-            "Jc", "Jmin", "Jmax", "Jd", "S1", "S2", "S3", "S4", "H1", "H2", "H3", "H4", "Id", "Ip",
-            "Ib"
+            "PostUp", "PreDown", "PostDown", "VirtualAdapterMode", "EnableDefaultGateway"
         };
 
         private static readonly string[] SupportedPeerKeys =
@@ -56,7 +54,8 @@ namespace WireSockUI.Config
         };
 
         private static readonly Dictionary<string, string> SupportedInterfaceKeyLookup =
-            BuildKeyLookup(SupportedInterfaceKeys);
+            BuildKeyLookup(SupportedInterfaceKeys.Concat(
+                ConfigValueValidator.InterfaceExtensionRules.Select(rule => rule.Key)));
 
         private static readonly Dictionary<string, string> SupportedPeerKeyLookup =
             BuildKeyLookup(SupportedPeerKeys);
@@ -385,17 +384,20 @@ namespace WireSockUI.Config
             }
         }
 
+        internal bool HasAmneziaV3Options { get; private set; }
 
         /// <summary>
-        ///     Persistent keep alive interval
+        ///     Persistent keepalive in seconds, preserving the SDK's fixed or ranged spelling.
         /// </summary>
         public string PersistentKeepAlive
         {
             get => _persistentKeepAlive;
             set
             {
-                ValidateUInt("Peer", "PersistentKeepalive", value, 0, uint.MaxValue);
-                _persistentKeepAlive = string.IsNullOrWhiteSpace(value) ? null : value;
+                if (value != null && !ConfigValueValidator.IsUInt32ValueOrRange(value))
+                    throw new FormatException(
+                        "\"PersistentKeepalive\" in \"Peer\" must be unsigned seconds or an ordered range such as 25-35.");
+                _persistentKeepAlive = value;
             }
         }
 
@@ -535,7 +537,7 @@ namespace WireSockUI.Config
             byte[] keyBinary;
 
             ValidateValueLength(section, key, keyValue, MaxKeyValueCharacters);
-            if (string.IsNullOrWhiteSpace(keyValue)) return;
+            if (keyValue == null) return;
 
             try
             {
@@ -612,23 +614,27 @@ namespace WireSockUI.Config
                 throw new FormatException($"\"{key}\" in \"{section}\", must be true or false.");
         }
 
-        private static void ValidateInterfaceExtensions(Dictionary<string, string> section)
+        private void ValidateInterfaceExtensions(Dictionary<string, string> section)
         {
             foreach (var rule in ConfigValueValidator.InterfaceExtensionRules)
             {
-                var value = section.Get(rule.Key);
-                if (section.ContainsKey(rule.Key) && string.IsNullOrWhiteSpace(value) &&
-                    !IsBlankAmneziaHeaderAllowed(rule.Key))
+                if (!section.TryGetValue(rule.Key, out var value))
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(value))
                     throw new FormatException($"\"{rule.Key}\" in \"Interface\" cannot be empty.");
 
                 if (!rule.IsValid(value))
                     throw new FormatException(
                         $"\"{rule.Key}\" in \"Interface\", invalid value. Expected {rule.ExpectedValueDescription}.");
+
+                HasAmneziaV3Options |= rule.IsAmneziaV3;
             }
 
             ValidateRequiredPair(section, "Jmin", "Jmax");
             ValidateUIntOrdering(section, "Jmin", "Jmax");
             ValidatePreHandshakeActivation(section);
+            ValidateHeaderProtection(section);
             ValidateAmneziaGroup(section);
             ValidateAmneziaHeaderRanges(section);
             ValidateProtocolImitation(section);
@@ -638,14 +644,6 @@ namespace WireSockUI.Config
                 !string.Equals(section.Get("EnableDefaultGateway"), "false", StringComparison.Ordinal))
                 throw new FormatException(
                     "\"EnableDefaultGateway\" in \"Interface\" must be exactly \"true\" or \"false\".");
-        }
-
-        private static bool IsBlankAmneziaHeaderAllowed(string key)
-        {
-            return string.Equals(key, "H1", StringComparison.Ordinal) ||
-                   string.Equals(key, "H2", StringComparison.Ordinal) ||
-                   string.Equals(key, "H3", StringComparison.Ordinal) ||
-                   string.Equals(key, "H4", StringComparison.Ordinal);
         }
 
         internal static void ValidateUInt(string section, string key, string keyValue, uint minValue, uint maxValue)
@@ -731,6 +729,7 @@ namespace WireSockUI.Config
                 case "PrivateKey":
                 case "PublicKey":
                 case "PresharedKey":
+                case "HeaderProtectionKey":
                     return MaxKeyValueCharacters;
                 case "Address":
                 case "DNS":
@@ -752,10 +751,18 @@ namespace WireSockUI.Config
                 case "ListenPort":
                 case "ScriptExecTimeout":
                 case "PersistentKeepalive":
+                case "ContentPaddingAddition":
+                case "RekeyAfterTime":
+                case "RekeyTimeout":
+                case "RejectAfterTime":
+                case "KeepaliveTimeout":
+                case "MaxHandshakeAttempts":
                     return MaxNumericValueCharacters;
                 case "VirtualAdapterMode":
                 case "EnableDefaultGateway":
                 case "Socks5ProxyAllTraffic":
+                case "RandomTrailers":
+                case "DisableCookies":
                     return MaxBooleanValueCharacters;
                 default:
                     return MaxScalarValueCharacters;
@@ -855,6 +862,32 @@ namespace WireSockUI.Config
                 $"\"{firstKey}\" and \"{secondKey}\" in \"Interface\" must be specified together.");
         }
 
+        private static void ValidateHeaderProtection(Dictionary<string, string> section)
+        {
+            if (!section.TryGetValue("HeaderProtectionKey", out var key))
+                return;
+
+            // Encoding is already validated. Recognize all-zero hex and Base64 without decoding the key again.
+            var disabled = key.Length == 64
+                ? key.All(c => c == '0')
+                : key.All(c => c == 'A' || c == '=');
+            if (disabled)
+                return;
+
+            var sip = IsSipImitation(section);
+            var invalidSizes = new[] { "S1", "S2", "S3", "S4" }
+                .Where(field => !ConfigValueValidator.TryParseUIntDecimal(section.Get(field), out var size) ||
+                                size < 12 || (sip && size > 30))
+                .ToArray();
+            if (invalidSizes.Length == 0)
+                return;
+
+            var requiredSize = sip ? "12 to 30 bytes with SIP imitation" : "at least 12 bytes";
+            throw new FormatException(
+                $"A nonzero HeaderProtectionKey requires {requiredSize} for each padding size in \"Interface\". " +
+                $"Check {string.Join(", ", invalidSizes)}.");
+        }
+
         private static void ValidateAmneziaGroup(Dictionary<string, string> section)
         {
             var allKeys = new[] { "S1", "S2", "S3", "S4", "H1", "H2", "H3", "H4" };
@@ -868,7 +901,7 @@ namespace WireSockUI.Config
                     $"Amnezia configuration in \"Interface\" is incomplete. Missing: {string.Join(", ", missingKeys)}.");
         }
 
-        private static void ValidatePreHandshakeActivation(Dictionary<string, string> section)
+        private void ValidatePreHandshakeActivation(Dictionary<string, string> section)
         {
             if (!(section.ContainsKey("Jmin") || section.ContainsKey("Jmax") || section.ContainsKey("Jd")))
                 return;
@@ -876,19 +909,52 @@ namespace WireSockUI.Config
             if (!section.ContainsKey("Jc") && !section.ContainsKey("Id"))
                 throw new FormatException(
                     "\"Jmin\", \"Jmax\", and \"Jd\" in \"Interface\" require \"Jc\" or \"Id\" to enable pre-handshake configuration.");
+
+            // The strict SDK rejects a zero minimum for active bursts, even with protocol imitation.
+            if (HasAmneziaV3Options &&
+                ConfigValueValidator.TryParseUIntDecimal(section.Get("Jc"), out var count) && count > 0 &&
+                ConfigValueValidator.TryParseUIntDecimal(section.Get("Jmin"), out var minimum) && minimum == 0)
+                throw new FormatException(
+                    "In AmneziaWG 3.x mode with Jc greater than zero, set Jmin to at least 1 byte " +
+                    "or omit both Jmin and Jmax to use the SDK defaults.");
         }
 
-        private static void ValidateProtocolImitation(Dictionary<string, string> section)
+        private static bool IsSipImitation(Dictionary<string, string> section)
         {
-            if ((section.ContainsKey("Ip") || section.ContainsKey("Ib")) && !section.ContainsKey("Id"))
-                throw new FormatException("\"Ip\" and \"Ib\" in \"Interface\" require \"Id\".");
+            return ConfigValueValidator.IsOneOf(section.Get("Ip"), "sip", "sip_request");
+        }
 
-            var protocol = section.Get("Ip")?.Trim();
-            if ((string.Equals(protocol, "sip", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(protocol, "sip_request", StringComparison.OrdinalIgnoreCase)) &&
-                !ConfigValueValidator.IsSipImitationHost(section.Get("Id")))
+        private void ValidateProtocolImitation(Dictionary<string, string> section)
+        {
+            if (!section.TryGetValue("Id", out var domain))
+            {
+                if (section.ContainsKey("Ip") || section.ContainsKey("Ib"))
+                    throw new FormatException("\"Ip\" and \"Ib\" in \"Interface\" require \"Id\".");
+                return;
+            }
+
+            // Strict construction rejects names the legacy SDK would replace. STUN ignores the domain.
+            var protocol = section.Get("Ip") ?? "quic";
+            var sip = IsSipImitation(section);
+            if (!HasAmneziaV3Options && !sip)
+                return;
+
+            if (sip || ConfigValueValidator.IsOneOf(protocol, "dns", "dns_request"))
+            {
+                if (!ConfigValueValidator.IsImitationHost(domain))
+                {
+                    var kind = sip ? "SIP" : "DNS";
+                    throw new FormatException(
+                        $"\"Id\" in \"Interface\" is not a valid {kind} imitation host. " +
+                        "Use labels of 1 to 63 ASCII letters, digits or hyphens, starting and ending with a letter or digit.");
+                }
+            }
+            else if (ConfigValueValidator.IsOneOf(protocol, "quic", "quic_initial") &&
+                     !ConfigValueValidator.IsQuicImitationName(domain))
+            {
                 throw new FormatException(
-                    "\"Id\" in \"Interface\" is not a valid SIP imitation host. Use ASCII labels of at most 63 characters.");
+                    "\"Id\" in \"Interface\" is not a valid QUIC imitation name. Use 1 to 253 UTF-8 bytes without ASCII control characters or DEL.");
+            }
         }
 
         private static void ValidateAmneziaHeaderRanges(Dictionary<string, string> section)
@@ -912,9 +978,6 @@ namespace WireSockUI.Config
 
         private static HeaderRange ParseResolvedHeaderRange(string value, uint defaultValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return new HeaderRange(defaultValue, defaultValue);
-
             var parts = value.Split('-');
             ConfigValueValidator.TryParseUIntDecimal(parts[0], out var start);
             var end = start;

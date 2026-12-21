@@ -22,7 +22,7 @@ $productionWorkflowDigests = @{
     # These are intentionally exact contracts for production control flow. A
     # digest is not an authenticity mechanism; it makes every workflow change
     # explicit and subject to focused trust-boundary review.
-    'ci.yml' = 'b838162e3f30d319a357e8969a2a99e718988687314e87b77528ceb817839720'
+    'ci.yml' = '6466742d0df33b1fc512cb175a62f4b535a333d441d0f6f2d0e168d96df6d17d'
     'hosted-sdk-experiment.yml' =
         'bf33b7604f89031f7030f791d2dbaa87df9c16b6ef5e7a6d45eca60eb17d7e79'
     'main.yml' = '72ef02fcc5c7a7247a10b395e6d3240d57e1b725c674e4b4810b1a5d1a82a344'

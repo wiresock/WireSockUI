@@ -4,12 +4,21 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using WireSockUI.Config;
 
 namespace WireSockUI.Native
 {
     internal static class WireguardConfigParser
     {
         private const int MaxDiagnosticTokenCodeUnits = 160;
+
+        // Match wg_config_parser.h. Unicode Trim() can turn an ignored SDK key into a recognized one.
+        private static readonly char[] SdkWhitespace = { ' ', '\t', '\n', '\r', '\f', '\v' };
+
+        internal static string TrimSdkWhitespace(string value)
+        {
+            return value.Trim(SdkWhitespace);
+        }
 
         internal static string EscapeDiagnosticToken(string value)
         {
@@ -145,26 +154,60 @@ namespace WireSockUI.Native
                         "The current wgbooster.dll parser requires a UTF-8 configuration. UTF-16 and UTF-32 byte-order marks are not supported.");
             }
 
+            // TextReader.ReadLine also splits on bare CR, which the SDK reads as part of the line.
+            private static string ReadProfileLine(TextReader reader, StringBuilder buffer, int lineNumber)
+            {
+                buffer.Clear();
+                int ch;
+                while ((ch = reader.Read()) != -1)
+                {
+                    // The Windows text-mode stream used for plain SDK profiles stops here, even in comments.
+                    if (ch == '\u001a')
+                        throw new FormatException(
+                            $"Invalid WireGuard configuration line {lineNumber}: remove Ctrl-Z (U+001A).");
+
+                    if (ch == '\r')
+                    {
+                        if (reader.Read() != '\n')
+                            throw new FormatException(
+                                $"Invalid WireGuard configuration line {lineNumber}: standalone carriage return. Use LF or CRLF line endings.");
+                        break;
+                    }
+
+                    if (ch == '\n')
+                        break;
+
+                    buffer.Append((char)ch);
+                }
+
+                return ch == -1 && buffer.Length == 0 ? null : buffer.ToString();
+            }
+
             private void Parse(TextReader reader)
             {
                 string line;
                 string currentSection = null;
+                const string prefix = "#@ws:";
+                var buffer = new StringBuilder();
                 var lineNumber = 0;
 
-                while ((line = reader.ReadLine()) != null)
+                while ((line = ReadProfileLine(reader, buffer, lineNumber + 1)) != null)
                 {
                     lineNumber++;
-                    line = line.Trim();
-                    if (string.IsNullOrWhiteSpace(line) || IsComment(line))
+                    line = TrimSdkWhitespace(line);
+                    if (line.Length == 0 || line[0] == ';')
                         continue;
 
-                    line = StripWireSockPrefix(line);
-                    if (string.IsNullOrWhiteSpace(line))
+                    // The SDK strips one prefix before checking for '#' without trimming again.
+                    if (line.StartsWith(prefix, StringComparison.Ordinal))
+                        line = line.Substring(prefix.Length);
+
+                    if (line.Length == 0 || line[0] == '#')
                         continue;
 
                     if (line.StartsWith("[") && line.EndsWith("]"))
                     {
-                        currentSection = line.Substring(1, line.Length - 2).Trim();
+                        currentSection = TrimSdkWhitespace(line.Substring(1, line.Length - 2));
                         if (string.IsNullOrEmpty(currentSection))
                             throw new FormatException($"Invalid WireGuard configuration line {lineNumber}: section name is empty.");
 
@@ -174,13 +217,25 @@ namespace WireSockUI.Native
                     else
                     {
                         var parts = line.Split(new[] { '=' }, 2);
-                        if (parts.Length != 2)
+                        var key = TrimSdkWhitespace(parts[0]);
+                        // A missing delimiter can make Base64 padding look like the assignment.
+                        // Never quote the resulting key, which may contain the secret itself.
+                        if (parts.Length != 2 || key.Any(char.IsWhiteSpace))
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: expected \"key = value\".");
 
-                        var key = parts[0].Trim();
-                        var value = parts[1].Trim();
-                        if (string.IsNullOrWhiteSpace(key))
+                        // The SDK's second getline fails on a trailing '=' before duplicate keys or sections resolve.
+                        var value = TrimSdkWhitespace(parts[1]);
+                        if (value.Length == 0)
+                        {
+                            var field = Profile.TryGetCanonicalKey(currentSection, key, out var canonicalKey)
+                                ? $"\"{canonicalKey}\""
+                                : "value";
+                            throw new FormatException(
+                                $"Invalid WireGuard configuration line {lineNumber}: {field} cannot be empty.");
+                        }
+
+                        if (key.Length == 0)
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: key name is empty.");
 
@@ -211,25 +266,6 @@ namespace WireSockUI.Native
                             : kv.Value.Last(),
                         StringComparer.Ordinal)
                     : new Dictionary<string, string>(StringComparer.Ordinal);
-            }
-
-            private static bool IsComment(string line)
-            {
-                return line.StartsWith(";") ||
-                       (line.StartsWith("#") && !IsWireSockDirective(line));
-            }
-
-            private static string StripWireSockPrefix(string line)
-            {
-                if (!IsWireSockDirective(line))
-                    return line;
-
-                return line.Substring(5).Trim();
-            }
-
-            private static bool IsWireSockDirective(string line)
-            {
-                return line.StartsWith("#@ws:", StringComparison.Ordinal);
             }
         }
     }

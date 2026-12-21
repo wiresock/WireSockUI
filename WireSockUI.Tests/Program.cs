@@ -159,6 +159,40 @@ namespace WireSockUI.Tests
                 { "Profile accepts Amnezia passthrough options", ProfileAcceptsAmneziaPassthroughOptions },
                 { "Profile rejects invalid Amnezia passthrough options", ProfileRejectsInvalidAmneziaPassthroughOptions },
                 { "Profile validates Amnezia option groups", ProfileValidatesAmneziaOptionGroups },
+                { "SDK 3.10.1 validates AmneziaWG options", ProfileValidatesAmneziaV3Options },
+                { "SDK 3.10.1 header protection requires all four padding sizes", HeaderProtectionRequiresPadding },
+                { "SDK 3.10.1 header protection checks the 12-byte minimum", HeaderProtectionChecksMinimum },
+                { "SDK 3.10.1 header protection limits SIP padding only", HeaderProtectionChecksSipPadding },
+                { "SDK 3.10.1 imitation validates strict DNS hostnames", StrictDnsValidatesImitationHost },
+                { "SDK 3.10.1 imitation validates explicit and default QUIC names", StrictQuicValidatesImitationName },
+                { "SDK 3.10.1 imitation respects legacy mode and STUN", ImitationValidationRespectsMode },
+                { "SDK 3.10.1 imitation counts Unicode whitespace in STUN IDs", ImitationCountsStunIdBytes },
+                { "SDK 3.10.1 imitation rejects Unicode whitespace around tokens", ImitationChecksTokenWhitespace },
+                { "SDK 3.10.1 imitation editor preserves Unicode whitespace", EditorChecksImitationWhitespace },
+                { "SDK 3.10.1 Jmin rejects zero for active strict bursts", StrictBurstRequiresPositiveMinimum },
+                { "SDK 3.10.1 Jmin checks the final values with imitation", StrictBurstValidatesMinimumWithImitation },
+                { "SDK 3.10.1 validates persistent keepalive ranges", ProfileValidatesKeepaliveRanges },
+                { "SDK 3.10.1 validates duration ranges separately from counts", ProfileValidatesAmneziaTimers },
+                { "SDK 3.10.1 editor marks zero-based duration ranges", EditorValidatesAmneziaTimers },
+                { "SDK 3.10.1 rejects lone carriage returns in imported profiles", ProfileImportChecksLineEndings },
+                { "SDK 3.10.1 rejects Ctrl-Z even in comments", ProfileRejectsTextModeEof },
+                { "SDK 3.10.1 rejects blank headers and accepts explicit defaults", ProfileChecksHeaderDefaults },
+                { "SDK 3.10.1 rejects shadowed empty assignments", ProfileRejectsShadowedEmptyAssignments },
+                { "SDK 3.10.1 template omits preshared key and SOCKS5 examples", TemplateOmitsKeyAndProxyExamples },
+                { "SDK 3.10.1 rejects empty preshared keys", ProfileRejectsEmptyPresharedKey },
+                { "SDK 3.10.1 editor flags empty assignments and Ctrl-Z", EditorChecksEmptyValuesAndTextModeEof },
+                { "SDK 3.10.1 rejects Unicode whitespace around keys and prefixes", ProfileRejectsNonSdkKeyWhitespace },
+                { "SDK 3.10.1 rejects Unicode whitespace around option values", ProfileRejectsNonSdkValueWhitespace },
+                { "SDK 3.10.1 rejects empty keepalives before duplicate keys", ProfileRejectsShadowedEmptyKeepalive },
+                { "SDK 3.10.1 rejects empty keepalives before repeated sections", ProfileRejectsEmptyKeepaliveInEarlierSection },
+                { "SDK 3.10.1 ignores comments immediately after a prefix", ProfileIgnoresPrefixedComments },
+                { "SDK 3.10.1 editor checks profile values", EditorValidatesSdkProfileValues },
+                { "SDK 3.10.1 editor underlines keys with empty values", EditorUnderlinesEmptyAssignments },
+                { "SDK 3.10.1 editor recognizes comments immediately after a prefix", EditorRecognizesPrefixedComments },
+                { "SDK 3.10.1 editor flags malformed keys and prefixes", EditorFlagsMalformedSdkKeys },
+                { "SDK 3.10.1 editor preserves significant value whitespace", EditorChecksSdkValueWhitespace },
+                { "SDK 3.10.1 editor checks section whitespace", EditorChecksSdkSectionWhitespace },
+                { "SDK 3.10.1 checks profile support before activation", CheckSdkProfileSupport },
                 { "Profile validates protocol imitation combinations", ProfileValidatesProtocolImitationCombinations },
                 { "Profile validates current SDK numeric ranges", ProfileValidatesCurrentSdkNumericRanges },
                 { "Profile rejects SDK casing mismatches", ProfileRejectsSdkCasingMismatches },
@@ -877,7 +911,7 @@ namespace WireSockUI.Tests
                 "Endpoint = example.com:51820\n" +
                 "AllowedIPs = 0.0.0.0/0\n");
 
-            AssertThrows<ArgumentException>(() => new Profile(path), "empty \"PrivateKey\"");
+            AssertThrows<FormatException>(() => new Profile(path), "\"PrivateKey\" cannot be empty");
         }
 
         private static void ProfileMatchesSdkBlankRoutingListHandling()
@@ -1404,7 +1438,7 @@ namespace WireSockUI.Tests
                 "#@ws:H1 = 10-14\n" +
                 "#@ws:H2 = 16-32\n" +
                 "#@ws:H3 = 40\n" +
-                "#@ws:H4 =\n" +
+                "#@ws:H4 = 0\n" +
                 "#@ws:Jmin = 4\n" +
                 "#@ws:Jmax = 10\n" +
                 "#@ws:S1 = 1279\n" +
@@ -1425,7 +1459,7 @@ namespace WireSockUI.Tests
 
             AssertEqual("10-14", interfaceSection["H1"]);
             AssertEqual("16-32", interfaceSection["H2"]);
-            AssertEqual(string.Empty, interfaceSection["H4"]);
+            AssertEqual("0", interfaceSection["H4"]);
             AssertEqual("1279", interfaceSection["S1"]);
             AssertEqual("chrome", interfaceSection["Ib"]);
             new Profile(path);
@@ -1578,7 +1612,7 @@ namespace WireSockUI.Tests
                 "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 = 10-20\n#@ws:H2 = 20-30\n#@ws:H3 = 40\n#@ws:H4 = 50",
                 "overlapping");
             AssertProfileRejectsInterfaceOption(
-                "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 =\n#@ws:H2 = 1\n#@ws:H3 = 3\n#@ws:H4 = 4",
+                "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 = 0\n#@ws:H2 = 1\n#@ws:H3 = 3\n#@ws:H4 = 4",
                 "overlapping");
         }
 
@@ -4535,10 +4569,10 @@ namespace WireSockUI.Tests
                 "Expected known Ip values to be accepted.");
             AssertFalse(ConfigValueValidator.IsOneOf("invalid", "chrome", "firefox", "curl", "random"),
                 "Expected unknown Ib values to be rejected.");
-            AssertTrue(ConfigValueValidator.IsSipImitationHost("xn--e1afmkfd.xn--p1ai"),
-                "Expected an ACE/Punycode SIP host to be accepted.");
-            AssertFalse(ConfigValueValidator.IsSipImitationHost("a..b"),
-                "Expected empty SIP hostname labels to be rejected.");
+            AssertTrue(ConfigValueValidator.IsImitationHost("xn--e1afmkfd.xn--p1ai"),
+                "Expected an ACE/Punycode imitation host to be accepted.");
+            AssertFalse(ConfigValueValidator.IsImitationHost("a..b"),
+                "Expected empty imitation hostname labels to be rejected.");
         }
 
         private static void ShutdownSettingsWaitIsBounded()
@@ -5336,10 +5370,12 @@ namespace WireSockUI.Tests
         {
             var redacted = SecureRollingTraceListener.Redact(
                 "PrivateKey = secret\nPresharedKey=another\nSocks5ProxyPassword = password\n" +
+                "#@ws:HeaderProtectionKey = header-key\n" +
                 "https://user:password@example.com/path");
 
             AssertFalse(redacted.Contains("secret"), "Expected private keys to be redacted.");
             AssertFalse(redacted.Contains("another"), "Expected preshared keys to be redacted.");
+            AssertFalse(redacted.Contains("header-key"), "Expected header protection keys to be redacted.");
             AssertFalse(redacted.Contains("password"), "Expected proxy credentials to be redacted.");
             AssertTrue(redacted.Contains("PrivateKey = [REDACTED]"),
                 "Expected diagnostic output to preserve the redacted setting name.");
