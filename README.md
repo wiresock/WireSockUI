@@ -65,6 +65,8 @@ Keep WireSockUI and the official WireSock Secure Connect CLI/SDK current when ad
 
 ### Secure Connect 3.10.1 profiles
 
+Use LF or CRLF line endings. WireSockUI rejects a standalone carriage return because the SDK treats it as part of the same line.
+
 In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
 
 In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax. The SDK checks combinations such as header protection and padding when it creates the tunnel.
@@ -73,7 +75,7 @@ In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3
 | --- | --- |
 | `HeaderProtectionKey` | 32 bytes as 64 hex digits or standard Base64 with optional final `=`. An all-zero key disables header protection. |
 | `ContentPaddingAddition` | Byte count or range |
-| `RekeyAfterTime`, `RekeyTimeout`, `RejectAfterTime`, `KeepaliveTimeout` | Seconds or ranges in seconds. `KeepaliveTimeout` controls passive keepalives. |
+| `RekeyAfterTime`, `RekeyTimeout`, `RejectAfterTime`, `KeepaliveTimeout` | Use `0` or `0-0` for the default, a positive number of seconds, or a range starting at 1 or higher. `KeepaliveTimeout` controls passive keepalives. |
 | `MaxHandshakeAttempts` | Count or range |
 | `RandomTrailers`, `DisableCookies` | `on` or `off` in any case, or `1`, `0`, `t`, `T`, `f`, `F`, `true`, `True`, `TRUE`, `false`, `False`, `FALSE` |
 

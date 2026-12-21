@@ -46,10 +46,10 @@ namespace WireSockUI.Config
             new ConfigValueRule("HeaderProtectionKey", IsHeaderProtectionKey,
                 "32 bytes in hexadecimal or standard Base64", isAmneziaV3: true),
             AmneziaRange("ContentPaddingAddition"),
-            AmneziaRange("RekeyAfterTime"),
-            AmneziaRange("RekeyTimeout"),
-            AmneziaRange("RejectAfterTime"),
-            AmneziaRange("KeepaliveTimeout"),
+            AmneziaTimer("RekeyAfterTime"),
+            AmneziaTimer("RekeyTimeout"),
+            AmneziaTimer("RejectAfterTime"),
+            AmneziaTimer("KeepaliveTimeout"),
             AmneziaRange("MaxHandshakeAttempts"),
             new ConfigValueRule("RandomTrailers", IsAmneziaBoolean, "on or off", isAmneziaV3: true),
             new ConfigValueRule("DisableCookies", IsAmneziaBoolean, "on or off", isAmneziaV3: true)
@@ -71,10 +71,25 @@ namespace WireSockUI.Config
                 $"0...{uint.MaxValue} or an ordered range", isAmneziaV3: true);
         }
 
+        private static ConfigValueRule AmneziaTimer(string key)
+        {
+            // The SDK treats (0, 0) as the default, but a running timer must never draw zero.
+            return new ConfigValueRule(key, value =>
+                    TryParseSdkRange(value, out var low, out var high) && (low > 0 || high == 0),
+                $"0 or 0-0 for the default, or 1...{uint.MaxValue} seconds as a value or ordered range",
+                isAmneziaV3: true);
+        }
+
         internal static bool IsUInt32ValueOrRange(string value)
         {
-            return !string.IsNullOrWhiteSpace(value) && value.Length <= Profile.MaxNumericValueCharacters &&
-                   IsUIntOrRange(value, 0, uint.MaxValue);
+            return TryParseSdkRange(value, out _, out _);
+        }
+
+        private static bool TryParseSdkRange(string value, out uint low, out uint high)
+        {
+            low = high = 0;
+            return value != null && value.Length <= Profile.MaxNumericValueCharacters &&
+                   TryParseUIntRange(value, out low, out high);
         }
 
         private static bool IsHeaderProtectionKey(string value)
@@ -130,20 +145,18 @@ namespace WireSockUI.Config
             if (string.IsNullOrWhiteSpace(value))
                 return true;
 
+            return TryParseUIntRange(value, out var low, out var high) && low >= minValue && high <= maxValue;
+        }
+
+        private static bool TryParseUIntRange(string value, out uint low, out uint high)
+        {
+            low = high = 0;
             var parts = value.Split('-');
-            if (parts.Length == 0 || parts.Length > 2)
+            if (parts.Length > 2 || !TryParseUIntDecimal(parts[0], out low))
                 return false;
 
-            if (!TryParseUIntDecimal(parts[0], out var first) || first < minValue || first > maxValue)
-                return false;
-
-            if (parts.Length == 1)
-                return true;
-
-            return TryParseUIntDecimal(parts[1], out var second) &&
-                   second >= minValue &&
-                   second <= maxValue &&
-                   first <= second;
+            high = low;
+            return parts.Length == 1 || (TryParseUIntDecimal(parts[1], out high) && low <= high);
         }
 
         public static bool IsBool(string value)

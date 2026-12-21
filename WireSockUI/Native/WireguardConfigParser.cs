@@ -154,14 +154,39 @@ namespace WireSockUI.Native
                         "The current wgbooster.dll parser requires a UTF-8 configuration. UTF-16 and UTF-32 byte-order marks are not supported.");
             }
 
+            // TextReader.ReadLine also splits on bare CR, which the SDK reads as part of the line.
+            private static string ReadProfileLine(TextReader reader, StringBuilder buffer, int lineNumber)
+            {
+                buffer.Clear();
+                int ch;
+                while ((ch = reader.Read()) != -1)
+                {
+                    if (ch == '\r')
+                    {
+                        if (reader.Read() != '\n')
+                            throw new FormatException(
+                                $"Invalid WireGuard configuration line {lineNumber}: standalone carriage return. Use LF or CRLF line endings.");
+                        break;
+                    }
+
+                    if (ch == '\n')
+                        break;
+
+                    buffer.Append((char)ch);
+                }
+
+                return ch == -1 && buffer.Length == 0 ? null : buffer.ToString();
+            }
+
             private void Parse(TextReader reader)
             {
                 string line;
                 string currentSection = null;
                 const string prefix = "#@ws:";
+                var buffer = new StringBuilder();
                 var lineNumber = 0;
 
-                while ((line = reader.ReadLine()) != null)
+                while ((line = ReadProfileLine(reader, buffer, lineNumber + 1)) != null)
                 {
                     lineNumber++;
                     line = TrimSdkWhitespace(line);

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 using WireSockUI.Config;
@@ -90,6 +91,84 @@ namespace WireSockUI.Tests
             };
             foreach (var value in invalid)
                 AssertProfileRejectsPeerOption("PersistentKeepalive = " + value, "PersistentKeepalive");
+        }
+
+        private static readonly string[] AmneziaTimers =
+            { "RekeyAfterTime", "RekeyTimeout", "RejectAfterTime", "KeepaliveTimeout" };
+
+        private static void ProfileValidatesAmneziaTimers()
+        {
+            foreach (var key in AmneziaTimers)
+            {
+                AssertProfileRejectsInterfaceOption(key + " = 0-5", key);
+                AssertProfileRejectsInterfaceOption("#@ws:" + key + " = 00 \t- 30", key);
+            }
+
+            foreach (var value in new[] { "0", "0-0", "1", "1-5", "5-5" })
+            {
+                var timers = string.Join("\n", AmneziaTimers.Select(key => key + " = " + value));
+                var path = WriteProfileWithInterfaceOptions(
+                    timers + "\nContentPaddingAddition = 0-8\nMaxHandshakeAttempts = 0-3");
+                try
+                {
+                    File.AppendAllText(path, "PersistentKeepalive = 0-30\n");
+                    AssertEqual("0-30", new Profile(path).PersistentKeepAlive);
+                }
+                finally
+                {
+                    TryDeleteFile(path);
+                }
+            }
+        }
+
+        private static void EditorValidatesAmneziaTimers()
+        {
+            using (var editor = new FrmEdit())
+            {
+                var text = GetRequiredPrivateControl<RichTextBox>(editor, "txtEditor");
+                foreach (var key in AmneziaTimers)
+                {
+                    var assignment = "[Interface]\n#@ws:" + key + " = ";
+                    AssertTrue(EditorHasSyntaxDiagnostics(editor, assignment + "0-30"),
+                        "The editor accepted a zero-based range for " + key);
+                    text.Select(text.Text.IndexOf("0-30", StringComparison.Ordinal), 1);
+                    AssertTrue(text.SelectionFont.Underline, "Expected a visible timer warning for " + key);
+                    AssertFalse(EditorHasSyntaxDiagnostics(editor, assignment + "0-0"),
+                        "The editor rejected the default timer for " + key);
+                }
+
+                AssertFalse(EditorHasSyntaxDiagnostics(editor,
+                    "[Interface]\nMaxHandshakeAttempts = 0-3\nContentPaddingAddition = 0-8\n[Peer]\nPersistentKeepalive = 0-30"),
+                    "Count, padding and peer keepalive ranges may start at zero.");
+            }
+        }
+
+        private static void ProfileImportChecksLineEndings()
+        {
+            var valid = ValidConfig().Replace("[Interface]\n", "[Interface]\n# comment\nRandomTrailers = on\n");
+            var source = WriteConfig(valid.Replace("# comment\n", "# comment\r"));
+            var copy = source + ".tmp";
+            try
+            {
+                ProfileImportService.CopyProfileToTemporaryFile(source, copy);
+                AssertTrue(File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(copy)),
+                    "The import copy must preserve the original line endings.");
+                AssertThrows<FormatException>(() => new Profile(copy), "line 2");
+
+                File.WriteAllText(copy, ValidConfig() + "# comment\r");
+                AssertThrows<FormatException>(() => new Profile(copy), "carriage return");
+
+                foreach (var separator in new[] { "\n", "\r\n" })
+                {
+                    File.WriteAllText(copy, valid.TrimEnd('\n').Replace("\n", separator));
+                    AssertTrue(new Profile(copy).HasAmneziaV3Options, "The setting after the comment should apply.");
+                }
+            }
+            finally
+            {
+                TryDeleteFile(copy);
+                TryDeleteFile(source);
+            }
         }
 
         private static void ProfileRejectsNonSdkKeyWhitespace()
