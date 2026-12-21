@@ -135,7 +135,7 @@ Both choices use the WireSock platform; choose WireSockUI for a minimal file-ori
 
 ## Building from source
 
-The [SDK contract](sdk-contract/SDK_REVISION) pins the WireSock Secure Connect `v3.10.1` release. Run `./scripts/Verify-WgboosterContract.ps1 -SdkRoot ./sdk-contract` to check the managed imports and the native exports used to detect profile support.
+The [SDK contract](sdk-contract/SDK_REVISION) pins the WireSock Secure Connect `v3.10.1` release. Run `./scripts/Verify-WgboosterContract.ps1 -SdkRoot ./sdk-contract` to check all 40 published export ordinals, the managed imports and the native exports used to detect profile support. New exports must use unique names and unused ordinals. Run `./scripts/Verify-WgboosterContract.Tests.ps1` to test the verifier against temporary SDK copies.
 
 Visual Studio Build Tools with the C++ workload, a Windows SDK, and the repository-pinned .NET SDK are required. The example below builds and tests x64; replace `x64` with `x86` or `ARM64` as needed.
 

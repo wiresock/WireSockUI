@@ -19,56 +19,97 @@ if (-not (Test-Path -LiteralPath $managedSourcePath -PathType Leaf)) {
     throw "WireSock UI managed SDK declarations were not found at '$managedSourcePath'."
 }
 
-$managedExports = @(
-    'wgb_get_handle_ex',
-    'wgb_release_handle',
-    'wgb_set_log_level',
-    'wgb_create_tunnel_from_file_w',
-    'wgb_drop_tunnel',
-    'wgb_start_tunnel',
-    'wgb_stop_tunnel',
-    'wgb_get_tunnel_state',
-    'wgb_get_tunnel_active',
-    'wgb_set_network_lock_mode',
-    'wgb_get_network_lock_mode',
-    'wgbp_get_handle_ex',
-    'wgbp_release_handle',
-    'wgbp_set_log_level',
-    'wgbp_create_tunnel_from_file_w',
-    'wgbp_drop_tunnel',
-    'wgbp_start_tunnel',
-    'wgbp_stop_tunnel',
-    'wgbp_get_tunnel_state',
-    'wgbp_get_tunnel_active',
-    'wgbp_set_network_lock_mode',
-    'wgbp_get_network_lock_mode',
-    'wg_reset_network_lock',
-    'wg_is_network_lock_active'
-)
+# Pin the published ABI independently of the SDK snapshot being checked.
+$managedExports = @{
+    wgb_get_handle_ex              = 11
+    wgb_release_handle             = 15
+    wgb_set_log_level              = 17
+    wgb_create_tunnel_from_file_w  = 7
+    wgb_drop_tunnel                = 9
+    wgb_start_tunnel               = 20
+    wgb_stop_tunnel                = 21
+    wgb_get_tunnel_state           = 14
+    wgb_get_tunnel_active          = 13
+    wgb_set_network_lock_mode      = 19
+    wgb_get_network_lock_mode      = 12
+    wgbp_get_handle_ex             = 28
+    wgbp_release_handle            = 32
+    wgbp_set_log_level             = 33
+    wgbp_create_tunnel_from_file_w = 24
+    wgbp_drop_tunnel               = 26
+    wgbp_start_tunnel              = 35
+    wgbp_stop_tunnel               = 36
+    wgbp_get_tunnel_state          = 31
+    wgbp_get_tunnel_active         = 30
+    wgbp_set_network_lock_mode     = 34
+    wgbp_get_network_lock_mode     = 29
+    wg_reset_network_lock          = 4
+    wg_is_network_lock_active      = 3
+}
 
 # WireSockUI probes these by name to check file parser support. It still creates
 # tunnels through the Unicode file APIs and does not import the structured APIs.
-$profileFeatureExports = @(
-    'wgb_create_tunnel_ex2',
-    'wgbp_create_tunnel_ex2',
-    'wgb_create_tunnel_ex3',
-    'wgbp_create_tunnel_ex3'
-)
+$profileFeatureExports = @{
+    wgb_create_tunnel_ex2  = 37
+    wgbp_create_tunnel_ex2 = 38
+    wgb_create_tunnel_ex3  = 39
+    wgbp_create_tunnel_ex3 = 40
+}
 $requiredExports = $managedExports + $profileFeatureExports
+$publishedOrdinals = $requiredExports + @{
+    wgb_set_log_verbosity        = 18
+    wgb_get_handle               = 10
+    wgb_create_tunnel_from_file  = 6
+    wgb_create_tunnel            = 1
+    wgb_create_tunnel_ex         = 5
+    wgb_drop_all_tcp_sockets     = 8
+    wgbp_get_handle              = 27
+    wgbp_create_tunnel_from_file = 23
+    wgbp_create_tunnel           = 2
+    wgbp_create_tunnel_ex        = 22
+    wgbp_drop_all_tcp_sockets    = 25
+    wgb_set_global_option        = 16
+}
 
-$definition = Get-Content -LiteralPath $definitionPath -Raw
+# Check every entry for collisions, including exports added after this release.
+$ordinals = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
+$namesByOrdinal = @{}
+foreach ($line in Get-Content -LiteralPath $definitionPath) {
+    $entry = ($line -split ';', 2)[0].Trim()
+    if (!$entry -or $entry -eq 'EXPORTS') {
+        continue
+    }
+    if ($entry -cnotmatch '^([A-Za-z_][A-Za-z0-9_]*)[ \t]+@([1-9][0-9]{0,4})$' -or [int]$Matches[2] -gt 65535) {
+        throw "Invalid export name or ordinal in wgbooster.def: '$entry'."
+    }
+    $name = $Matches[1]
+    $ordinal = [int]$Matches[2]
+    if ($ordinals.ContainsKey($name)) {
+        throw "Duplicate export name '$name' in wgbooster.def."
+    }
+    if ($namesByOrdinal.ContainsKey($ordinal)) {
+        throw "Duplicate ordinal @$ordinal in wgbooster.def for '$($namesByOrdinal[$ordinal])' and '$name'."
+    }
+    $ordinals.Add($name, $ordinal)
+    $namesByOrdinal[$ordinal] = $name
+}
+
+foreach ($name in $publishedOrdinals.Keys) {
+    $expected = $publishedOrdinals[$name]
+    if (!$ordinals.ContainsKey($name)) {
+        throw "wgbooster.def is missing published export '$name' at @$expected."
+    }
+    if ($ordinals[$name] -ne $expected) {
+        throw "wgbooster.def assigns '$name' @$($ordinals[$name]), expected @$expected."
+    }
+}
+
 $header = Get-Content -LiteralPath $headerPath -Raw
 $managedSource = Get-Content -LiteralPath $managedSourcePath -Raw
-$missingExports = @($requiredExports | Where-Object {
-    $definition -cnotmatch "(?m)^[ \t]*$([regex]::Escape($_))[ \t]+@[1-9][0-9]*[ \t]*\r?$"
-})
-$missingDeclarations = @($requiredExports | Where-Object {
+$missingDeclarations = @($requiredExports.Keys | Where-Object {
     $header -cnotmatch "\b__stdcall\s+$([regex]::Escape($_))\s*\("
 })
 
-if ($missingExports.Count -gt 0) {
-    throw "wgbooster.def is missing required WireSock UI exports or ordinals: $($missingExports -join ', ')"
-}
 if ($missingDeclarations.Count -gt 0) {
     throw "wgbooster.h is missing required WireSock UI declarations: $($missingDeclarations -join ', ')"
 }
@@ -118,7 +159,7 @@ foreach ($check in $signatureChecks.GetEnumerator()) {
     }
 }
 
-$missingManagedDeclarations = @($managedExports | Where-Object {
+$missingManagedDeclarations = @($managedExports.Keys | Where-Object {
     $managedSource -notmatch "(?s)\[DllImport\(\s*`"wgbooster\.dll`"(?:(?!\)\]).)*CallingConvention\s*=\s*CallingConvention\.StdCall(?:(?!\)\]).)*\)\]\s*(?:\[return:\s*MarshalAs\([^]]+\)\]\s*)?public\s+static\s+extern\s+[^;]+\b$([regex]::Escape($_))\s*\("
 })
 if ($missingManagedDeclarations.Count -gt 0) {
@@ -139,4 +180,4 @@ foreach ($check in $managedChecks.GetEnumerator()) {
     }
 }
 
-Write-Host "WireSock SDK contracts match WireSock UI ($($managedExports.Count) managed imports and $($profileFeatureExports.Count) profile feature exports checked)."
+Write-Host "WireSock SDK contracts match WireSock UI ($($publishedOrdinals.Count) published ordinals, $($managedExports.Count) managed imports and $($profileFeatureExports.Count) profile feature exports checked)."
