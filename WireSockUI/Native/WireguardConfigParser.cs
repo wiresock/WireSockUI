@@ -161,6 +161,11 @@ namespace WireSockUI.Native
                 int ch;
                 while ((ch = reader.Read()) != -1)
                 {
+                    // The Windows text-mode stream used for plain SDK profiles stops here, even in comments.
+                    if (ch == '\u001a')
+                        throw new FormatException(
+                            $"Invalid WireGuard configuration line {lineNumber}: remove Ctrl-Z (U+001A).");
+
                     if (ch == '\r')
                     {
                         if (reader.Read() != '\n')
@@ -219,10 +224,16 @@ namespace WireSockUI.Native
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: expected \"key = value\".");
 
-                        // The SDK rejects these lines before a later key or section can replace them.
+                        // The SDK's second getline fails on a trailing '=' before duplicate keys or sections resolve.
                         var value = TrimSdkWhitespace(parts[1]);
-                        if (value.Length == 0 && RequiresNonEmptyAssignment(currentSection, key))
-                            throw new FormatException($"\"{key}\" in \"{currentSection}\" cannot be empty.");
+                        if (value.Length == 0)
+                        {
+                            var field = Profile.TryGetCanonicalKey(currentSection, key, out var canonicalKey)
+                                ? $"\"{canonicalKey}\""
+                                : "value";
+                            throw new FormatException(
+                                $"Invalid WireGuard configuration line {lineNumber}: {field} cannot be empty.");
+                        }
 
                         if (key.Length == 0)
                             throw new FormatException(
@@ -239,16 +250,6 @@ namespace WireSockUI.Native
                         Sections[currentSection].KeyValues[key].Add(value);
                     }
                 }
-            }
-
-            private static bool RequiresNonEmptyAssignment(string section, string key)
-            {
-                if (section == "Peer")
-                    return key == "PersistentKeepalive";
-
-                return section == "Interface" &&
-                       ConfigValueValidator.TryGetInterfaceExtensionRule(key, out var rule) &&
-                       rule.IsAmneziaV3 && rule.Key == key;
             }
 
             public IEnumerable<string> GetSectionNames()

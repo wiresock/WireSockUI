@@ -371,6 +371,88 @@ namespace WireSockUI.Tests
             }
         }
 
+        private static void ProfileRejectsTextModeEof()
+        {
+            AssertProfileRejectsPeerOption("# note\u001a\nPersistentKeepalive = 25-35", "Ctrl-Z");
+            AssertProfileRejectsInterfaceOption("; note\u001a\r\nRandomTrailers = false", "line 4");
+            AssertProfileRejectsPeerOption("PersistentKeepalive = 25\u001a-35", "Ctrl-Z");
+        }
+
+        private static void ProfileChecksHeaderDefaults()
+        {
+            var strict = "HeaderProtectionKey = " + new string('1', 64) + "\n" + HeaderPadding;
+            for (var i = 1; i <= 4; i++)
+            {
+                var key = "H" + i;
+                var assignment = key + " = " + i;
+                foreach (var blank in new[] { "", " \t", "\u00a0", "\u2003" })
+                    AssertProfileRejectsInterfaceOption(strict.Replace(assignment, key + " = " + blank), key);
+                foreach (var value in new[] { "0", "0-0" })
+                    AssertHeaderProtectionProfileLoads(strict.Replace(assignment, key + " = " + value));
+            }
+        }
+
+        private static void ProfileRejectsShadowedEmptyAssignments()
+        {
+            AssertProfileRejectsInterfaceOption("Id =\nId = example.com\nRandomTrailers = false", "Id");
+            AssertProfileRejectsInterfaceOption("#@ws:S1 = \t\n" + HeaderPadding, "S1");
+            AssertProfileRejectsInterfaceOption("H1 =\n" + HeaderPadding, "H1");
+            AssertProfileRejectsInterfaceOption("Jmin =\nJmin = 1\nJmax = 10\nJc = 1", "Jmin");
+            AssertProfileRejectsPeerOption("Endpoint =\nEndpoint = example.com:51820", "Endpoint");
+
+            var path = WriteConfig("[Interface]\n#@ws:Ip = \t\n" + ValidConfig());
+            try
+            {
+                AssertThrows<FormatException>(() => new Profile(path), "Ip");
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+        }
+
+        private static void TemplateOmitsPresharedKey()
+        {
+            using (var editor = new FrmEdit())
+            {
+                var template = GetRequiredPrivateControl<RichTextBox>(editor, "txtEditor").Text;
+                var path = WriteConfig(template.Replace("PublicKey =", "PublicKey = " + PublicKey));
+                try
+                {
+                    AssertTrue(new Profile(path).PresharedKey == null, "The template supplied an empty preshared key.");
+                }
+                finally
+                {
+                    TryDeleteFile(path);
+                }
+            }
+        }
+
+        private static void ProfileRejectsEmptyPresharedKey()
+        {
+            AssertProfileRejectsPeerOption("PresharedKey = \t", "PresharedKey");
+            AssertProfileRejectsPeerOption("PresharedKey = \u00a0", "PresharedKey");
+            AssertProfileRejectsPeerOption("PresharedKey =\nPresharedKey = " + PublicKey, "PresharedKey");
+        }
+
+        private static void EditorChecksEmptyValuesAndTextModeEof()
+        {
+            using (var editor = new FrmEdit())
+            {
+                var invalid = new[]
+                {
+                    "[Interface]\n#@ws:H1 = \t", "[Interface]\nH2 = \u00a0", "[Interface]\nS1 =",
+                    "[Peer]\nPresharedKey =", "[Peer]\n# note\u001a\nPersistentKeepalive = 25-35"
+                };
+                foreach (var sample in invalid)
+                    AssertTrue(EditorHasSyntaxDiagnostics(editor, sample), "The editor missed " + sample);
+
+                AssertFalse(EditorHasSyntaxDiagnostics(editor,
+                    "[Interface]\nH1 = 0\nH2 = 0-0\n[Peer]\n# PresharedKey =\nPersistentKeepalive = 25-35"),
+                    "The editor rejected default headers or a commented placeholder.");
+            }
+        }
+
         private static void ProfileRejectsNonSdkKeyWhitespace()
         {
             AssertProfileRejectsInterfaceOption("RandomTrailers\u00a0=on", null);

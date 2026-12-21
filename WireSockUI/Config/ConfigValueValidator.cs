@@ -132,9 +132,6 @@ namespace WireSockUI.Config
 
         public static bool IsUIntDecimalInRange(string value, uint minValue, uint maxValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
-
             return TryParseUIntDecimal(value, out var intValue) &&
                    intValue >= minValue &&
                    intValue <= maxValue;
@@ -142,10 +139,8 @@ namespace WireSockUI.Config
 
         public static bool IsUIntOrRange(string value, uint minValue, uint maxValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return true;
-
-            return TryParseUIntRange(value, out var low, out var high) && low >= minValue && high <= maxValue;
+            return value != null && TryParseUIntRange(value, out var low, out var high) &&
+                   low >= minValue && high <= maxValue;
         }
 
         private static bool TryParseUIntRange(string value, out uint low, out uint high)

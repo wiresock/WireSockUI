@@ -175,6 +175,12 @@ namespace WireSockUI.Tests
                 { "SDK 3.10.1 validates duration ranges separately from counts", ProfileValidatesAmneziaTimers },
                 { "SDK 3.10.1 editor marks zero-based duration ranges", EditorValidatesAmneziaTimers },
                 { "SDK 3.10.1 rejects lone carriage returns in imported profiles", ProfileImportChecksLineEndings },
+                { "SDK 3.10.1 rejects Ctrl-Z even in comments", ProfileRejectsTextModeEof },
+                { "SDK 3.10.1 rejects blank headers and accepts explicit defaults", ProfileChecksHeaderDefaults },
+                { "SDK 3.10.1 rejects shadowed empty assignments", ProfileRejectsShadowedEmptyAssignments },
+                { "SDK 3.10.1 template omits the optional preshared key", TemplateOmitsPresharedKey },
+                { "SDK 3.10.1 rejects empty preshared keys", ProfileRejectsEmptyPresharedKey },
+                { "SDK 3.10.1 editor flags empty assignments and Ctrl-Z", EditorChecksEmptyValuesAndTextModeEof },
                 { "SDK 3.10.1 rejects Unicode whitespace around keys and prefixes", ProfileRejectsNonSdkKeyWhitespace },
                 { "SDK 3.10.1 rejects Unicode whitespace around option values", ProfileRejectsNonSdkValueWhitespace },
                 { "SDK 3.10.1 rejects empty keepalives before duplicate keys", ProfileRejectsShadowedEmptyKeepalive },
@@ -905,7 +911,7 @@ namespace WireSockUI.Tests
                 "Endpoint = example.com:51820\n" +
                 "AllowedIPs = 0.0.0.0/0\n");
 
-            AssertThrows<ArgumentException>(() => new Profile(path), "empty \"PrivateKey\"");
+            AssertThrows<FormatException>(() => new Profile(path), "\"PrivateKey\" cannot be empty");
         }
 
         private static void ProfileMatchesSdkBlankRoutingListHandling()
@@ -1432,7 +1438,7 @@ namespace WireSockUI.Tests
                 "#@ws:H1 = 10-14\n" +
                 "#@ws:H2 = 16-32\n" +
                 "#@ws:H3 = 40\n" +
-                "#@ws:H4 =\n" +
+                "#@ws:H4 = 0\n" +
                 "#@ws:Jmin = 4\n" +
                 "#@ws:Jmax = 10\n" +
                 "#@ws:S1 = 1279\n" +
@@ -1453,7 +1459,7 @@ namespace WireSockUI.Tests
 
             AssertEqual("10-14", interfaceSection["H1"]);
             AssertEqual("16-32", interfaceSection["H2"]);
-            AssertEqual(string.Empty, interfaceSection["H4"]);
+            AssertEqual("0", interfaceSection["H4"]);
             AssertEqual("1279", interfaceSection["S1"]);
             AssertEqual("chrome", interfaceSection["Ib"]);
             new Profile(path);
@@ -1606,7 +1612,7 @@ namespace WireSockUI.Tests
                 "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 = 10-20\n#@ws:H2 = 20-30\n#@ws:H3 = 40\n#@ws:H4 = 50",
                 "overlapping");
             AssertProfileRejectsInterfaceOption(
-                "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 =\n#@ws:H2 = 1\n#@ws:H3 = 3\n#@ws:H4 = 4",
+                "#@ws:S1 = 0\n#@ws:S2 = 0\n#@ws:H1 = 0\n#@ws:H2 = 1\n#@ws:H3 = 3\n#@ws:H4 = 4",
                 "overlapping");
         }
 

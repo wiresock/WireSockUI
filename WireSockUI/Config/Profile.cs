@@ -537,7 +537,7 @@ namespace WireSockUI.Config
             byte[] keyBinary;
 
             ValidateValueLength(section, key, keyValue, MaxKeyValueCharacters);
-            if (string.IsNullOrWhiteSpace(keyValue)) return;
+            if (keyValue == null) return;
 
             try
             {
@@ -621,7 +621,7 @@ namespace WireSockUI.Config
                 if (!section.TryGetValue(rule.Key, out var value))
                     continue;
 
-                if (string.IsNullOrWhiteSpace(value) && !IsBlankAmneziaHeaderAllowed(rule.Key))
+                if (string.IsNullOrWhiteSpace(value))
                     throw new FormatException($"\"{rule.Key}\" in \"Interface\" cannot be empty.");
 
                 if (!rule.IsValid(value))
@@ -644,14 +644,6 @@ namespace WireSockUI.Config
                 !string.Equals(section.Get("EnableDefaultGateway"), "false", StringComparison.Ordinal))
                 throw new FormatException(
                     "\"EnableDefaultGateway\" in \"Interface\" must be exactly \"true\" or \"false\".");
-        }
-
-        private static bool IsBlankAmneziaHeaderAllowed(string key)
-        {
-            return string.Equals(key, "H1", StringComparison.Ordinal) ||
-                   string.Equals(key, "H2", StringComparison.Ordinal) ||
-                   string.Equals(key, "H3", StringComparison.Ordinal) ||
-                   string.Equals(key, "H4", StringComparison.Ordinal);
         }
 
         internal static void ValidateUInt(string section, string key, string keyValue, uint minValue, uint maxValue)
@@ -986,9 +978,6 @@ namespace WireSockUI.Config
 
         private static HeaderRange ParseResolvedHeaderRange(string value, uint defaultValue)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return new HeaderRange(defaultValue, defaultValue);
-
             var parts = value.Split('-');
             ConfigValueValidator.TryParseUIntDecimal(parts[0], out var start);
             var end = start;

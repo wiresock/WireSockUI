@@ -203,9 +203,9 @@ namespace WireSockUI.Forms
                     foreach (Match m in ProfileMatch.Matches(profileText))
                     {
                         var invalid = m.Groups["invalid"];
-                        if (invalid.Success)
+                        if (invalid.Success || profileText.IndexOf('\u001a', m.Index, m.Length) >= 0)
                         {
-                            txtEditor.Select(invalid.Index, invalid.Length);
+                            txtEditor.Select(m.Index, m.Length);
                             txtEditor.UnderlineSelection();
                             hasErrors = true;
                             continue;
@@ -271,12 +271,16 @@ namespace WireSockUI.Forms
 
                             var key = (canonicalKey ?? enteredKey).ToLowerInvariant();
                             var value = WireguardConfigParser.TrimSdkWhitespace(m.Groups["value"].Value);
-                            // Leave the key selected so an invalid empty value has a visible underline.
-                            if (value.Length > 0)
+                            if (value.Length == 0)
                             {
-                                txtEditor.Select(m.Groups["value"].Index, value.Length);
-                                txtEditor.SelectionColor = Color.DarkGreen;
+                                // The SDK rejects the assignment even if a later line replaces it.
+                                txtEditor.UnderlineSelection();
+                                hasErrors = true;
+                                continue;
                             }
+
+                            txtEditor.Select(m.Groups["value"].Index, value.Length);
+                            txtEditor.SelectionColor = Color.DarkGreen;
 
                             if (!supportedKey)
                                 continue;
@@ -299,49 +303,19 @@ namespace WireSockUI.Forms
                             {
                                 // base64 256-bit keys
                                 case "privatekey":
-                                    {
-                                        if (string.IsNullOrEmpty(value))
-                                        {
-                                            txtEditor.UnderlineSelection();
-                                            hasErrors = true;
-                                        }
-                                        else
-                                        {
-                                            try
-                                            {
-                                                var binaryKey = Convert.FromBase64String(value);
-                                                if (binaryKey.Length != 32)
-                                                    throw new FormatException();
-                                            }
-                                            catch (FormatException)
-                                            {
-                                                txtEditor.UnderlineSelection();
-                                                hasErrors = true;
-                                            }
-                                        }
-                                    }
-                                    break;
                                 case "publickey":
                                 case "presharedkey":
                                     {
-                                        if (key == "publickey" && string.IsNullOrWhiteSpace(value))
+                                        try
+                                        {
+                                            if (Convert.FromBase64String(value).Length != 32)
+                                                throw new FormatException();
+                                        }
+                                        catch (FormatException)
                                         {
                                             txtEditor.UnderlineSelection();
                                             hasErrors = true;
                                         }
-                                        else if (!string.IsNullOrEmpty(value))
-                                            try
-                                            {
-                                                var binaryKey = Convert.FromBase64String(value);
-
-                                                if (binaryKey.Length != 32)
-                                                    throw new FormatException();
-                                            }
-                                            catch (FormatException)
-                                            {
-                                                txtEditor.UnderlineSelection();
-                                                hasErrors = true;
-                                            }
                                     }
                                     break;
                                 // IPv4/IPv6 CIDR notation values

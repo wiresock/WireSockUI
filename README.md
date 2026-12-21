@@ -65,7 +65,9 @@ Keep WireSockUI and the official WireSock Secure Connect CLI/SDK current when ad
 
 ### Secure Connect 3.10.1 profiles
 
-Use LF or CRLF line endings. WireSockUI rejects a standalone carriage return because the SDK treats it as part of the same line.
+Use LF or CRLF line endings. WireSockUI rejects standalone carriage returns and Ctrl-Z (`U+001A`). On Windows, the SDK stops reading a plain `.conf` file at Ctrl-Z, even inside a comment.
+
+Every active `key = value` line needs a value. A later assignment or repeated section cannot repair an empty line such as `Id =`. Omit or comment out unused settings. For example, leave `# PresharedKey =` commented out unless you supply a preshared key.
 
 In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
 
@@ -79,7 +81,7 @@ In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3
 | `MaxHandshakeAttempts` | Count or range |
 | `RandomTrailers`, `DisableCookies` | `on` or `off` in any case, or `1`, `0`, `t`, `T`, `f`, `F`, `true`, `True`, `TRUE`, `false`, `False`, `FALSE` |
 
-With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include the usual `H1` through `H4` settings and use values that match your peer.
+With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include `H1` through `H4` and use values that match your peer. To select a header's default, set it to `0` or `0-0`. Empty and whitespace-only header values are invalid.
 
 For a pre-handshake burst (`Jc > 0`) in strict mode, set the packet size bounds to `1 ≤ Jmin < Jmax ≤ 1280` bytes or omit both bounds to use the SDK defaults. This rule also applies with protocol imitation enabled. With `Jc = 0`, the burst is disabled and `Jmin = 0` remains valid with a positive `Jmax`.
 
