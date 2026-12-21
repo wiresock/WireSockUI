@@ -81,6 +81,12 @@ In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3
 
 With header protection enabled, set `S1`, `S2`, `S3` and `S4` to at least **12 bytes each**. For SIP imitation (`Ip = sip` or `Ip = sip_request`), each must be **12–30 bytes**. Include the usual `H1` through `H4` settings and use values that match your peer.
 
+In strict mode, WireSockUI checks the protocol imitation domain (`Id`) before switching tunnels. The rules depend on `Ip`, which defaults to QUIC when omitted.
+
+- **DNS** (`dns`, `dns_request`) follows the same hostname rules as **SIP** (`sip`, `sip_request`). Use up to 253 ASCII characters in dot-separated labels of 1–63 letters, digits or hyphens. Each label must start and end with a letter or digit. For example, `my-host.example.com` is valid and `my_host.example.com` is invalid.
+- **QUIC** (`quic`, `quic_initial`) accepts 1–253 UTF-8 bytes, including underscores. ASCII control characters such as tabs and DEL are invalid.
+- **STUN** (`stun`, `stun_request`) ignores the domain. The existing requirement to supply `Id` with `Ip` or `Ib` still applies.
+
 Use unsigned decimal numbers from 0 through 4294967295 and write ranges as `low-high` with `low <= high`. WireSockUI preserves the entered range. Before switching tunnels, it checks that the installed SDK supports the requested settings in the selected adapter mode.
 
 ## Windows and package variants

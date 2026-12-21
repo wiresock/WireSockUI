@@ -163,6 +163,9 @@ namespace WireSockUI.Tests
                 { "SDK 3.10.1 header protection requires all four padding sizes", HeaderProtectionRequiresPadding },
                 { "SDK 3.10.1 header protection checks the 12-byte minimum", HeaderProtectionChecksMinimum },
                 { "SDK 3.10.1 header protection limits SIP padding only", HeaderProtectionChecksSipPadding },
+                { "SDK 3.10.1 imitation validates strict DNS hostnames", StrictDnsValidatesImitationHost },
+                { "SDK 3.10.1 imitation validates explicit and default QUIC names", StrictQuicValidatesImitationName },
+                { "SDK 3.10.1 imitation respects legacy mode and STUN", ImitationValidationRespectsMode },
                 { "SDK 3.10.1 validates persistent keepalive ranges", ProfileValidatesKeepaliveRanges },
                 { "SDK 3.10.1 validates duration ranges separately from counts", ProfileValidatesAmneziaTimers },
                 { "SDK 3.10.1 editor marks zero-based duration ranges", EditorValidatesAmneziaTimers },
@@ -4555,10 +4558,10 @@ namespace WireSockUI.Tests
                 "Expected known Ip values to be accepted.");
             AssertFalse(ConfigValueValidator.IsOneOf("invalid", "chrome", "firefox", "curl", "random"),
                 "Expected unknown Ib values to be rejected.");
-            AssertTrue(ConfigValueValidator.IsSipImitationHost("xn--e1afmkfd.xn--p1ai"),
-                "Expected an ACE/Punycode SIP host to be accepted.");
-            AssertFalse(ConfigValueValidator.IsSipImitationHost("a..b"),
-                "Expected empty SIP hostname labels to be rejected.");
+            AssertTrue(ConfigValueValidator.IsImitationHost("xn--e1afmkfd.xn--p1ai"),
+                "Expected an ACE/Punycode imitation host to be accepted.");
+            AssertFalse(ConfigValueValidator.IsImitationHost("a..b"),
+                "Expected empty imitation hostname labels to be rejected.");
         }
 
         private static void ShutdownSettingsWaitIsBounded()

@@ -191,12 +191,24 @@ namespace WireSockUI.Config
             return Encoding.UTF8.GetByteCount(value.Trim()) <= 253;
         }
 
-        public static bool IsSipImitationHost(string value)
+        public static bool IsQuicImitationName(string name)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            // The SDK accepts UTF-8 SNI names, including underscores, but rejects ASCII controls.
+            if (string.IsNullOrEmpty(name) || Encoding.UTF8.GetByteCount(name) > 253)
                 return false;
 
-            var host = value.Trim();
+            foreach (var character in name)
+                if (character < 0x20 || character == 0x7f)
+                    return false;
+
+            return true;
+        }
+
+        public static bool IsImitationHost(string host)
+        {
+            if (string.IsNullOrWhiteSpace(host))
+                return false;
+
             if (Encoding.UTF8.GetByteCount(host) > 253 || host[0] == '.' || host[0] == '-' ||
                 host[host.Length - 1] == '.' || host[host.Length - 1] == '-')
                 return false;

@@ -147,6 +147,64 @@ namespace WireSockUI.Tests
             AssertHeaderProtectionProfileLoads("Id = example.com\nIp = quic\n" + key + oversized);
         }
 
+        private static void StrictDnsValidatesImitationHost()
+        {
+            foreach (var protocol in new[] { "dns", "DNS_REQUEST" })
+            {
+                var options = "RandomTrailers = false\n#@ws:Ip = " + protocol + "\nId = ";
+                var invalidHosts = new[]
+                {
+                    "my_host.example.com", "a..b", "example.com.", "-host.example", "host-.example",
+                    new string('a', 64) + ".example", "h\u00f6st.example", "example.com\u00a0"
+                };
+                foreach (var invalid in invalidHosts)
+                    AssertProfileRejectsInterfaceOption(options + invalid, "DNS imitation");
+
+                AssertImitationProfileLoads(options + new string('a', 63) + ".xn--p1ai", true);
+            }
+        }
+
+        private static void StrictQuicValidatesImitationName()
+        {
+            foreach (var protocol in new[] { "", "Ip = quic\n", "Ip = QUIC_INITIAL\n" })
+            {
+                var options = protocol + "RekeyTimeout = 0\nId = ";
+                foreach (var control in new[] { '\t', '\u001f', '\u007f' })
+                    AssertProfileRejectsInterfaceOption(options + "bad" + control + "host", "QUIC imitation");
+
+                AssertImitationProfileLoads(options + "my_host.example.com", true);
+                AssertImitationProfileLoads(options + new string('\u00e9', 126) + "a", true);
+                AssertProfileRejectsInterfaceOption(options + new string('\u00e9', 127), "Id");
+                AssertProfileRejectsInterfaceOption(options + new string('a', 252) + "\u00a0", "Id");
+            }
+        }
+
+        private static void ImitationValidationRespectsMode()
+        {
+            const string dns = "Id = my_host.example.com\nIp = dns";
+            AssertImitationProfileLoads(dns, false);
+            AssertImitationProfileLoads("Ip = quic\nId = bad\thost", false);
+            foreach (var protocol in new[] { "stun", "STUN_REQUEST" })
+                AssertImitationProfileLoads("Ip = " + protocol + "\nId = bad\thost\nDisableCookies = false", true);
+
+            AssertProfileRejectsInterfaceOption("Ip = stun\u00a0\nId = bad\thost\nDisableCookies = false", "Ip");
+            AssertImitationProfileLoads("DisableCookies = false\n" + dns + "\nIp = quic", true);
+            AssertProfileRejectsInterfaceOption("Ip = quic\n" + dns + "\nDisableCookies = false", "DNS imitation");
+        }
+
+        private static void AssertImitationProfileLoads(string options, bool strict)
+        {
+            var path = WriteProfileWithInterfaceOptions(options);
+            try
+            {
+                AssertTrue(new Profile(path).HasAmneziaV3Options == strict, "Unexpected AmneziaWG mode.");
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+        }
+
         private static void ProfileValidatesKeepaliveRanges()
         {
             var path = WriteConfig(ValidConfig());

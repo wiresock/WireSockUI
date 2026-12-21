@@ -926,14 +926,46 @@ namespace WireSockUI.Config
                    string.Equals(protocol, "sip_request", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static void ValidateProtocolImitation(Dictionary<string, string> section)
+        private void ValidateProtocolImitation(Dictionary<string, string> section)
         {
-            if ((section.ContainsKey("Ip") || section.ContainsKey("Ib")) && !section.ContainsKey("Id"))
-                throw new FormatException("\"Ip\" and \"Ib\" in \"Interface\" require \"Id\".");
+            if (!section.TryGetValue("Id", out var domain))
+            {
+                if (section.ContainsKey("Ip") || section.ContainsKey("Ib"))
+                    throw new FormatException("\"Ip\" and \"Ib\" in \"Interface\" require \"Id\".");
+                return;
+            }
 
-            if (IsSipImitation(section) && !ConfigValueValidator.IsSipImitationHost(section.Get("Id")))
+            // Strict construction rejects names the legacy SDK would replace. STUN ignores the domain.
+            var protocol = section.Get("Ip") ?? "quic";
+            var sip = IsSipImitation(section);
+            if (!HasAmneziaV3Options)
+            {
+                if (!sip)
+                    return;
+                domain = domain.Trim();
+            }
+            else if (protocol.Any(c => c > 0x7f))
+            {
+                // Unicode whitespace can pass the legacy Trim() check but make the SDK fall back to QUIC.
+                throw new FormatException("\"Ip\" in \"Interface\" must be an ASCII protocol name.");
+            }
+
+            if (sip || ConfigValueValidator.IsOneOf(protocol, "dns", "dns_request"))
+            {
+                if (!ConfigValueValidator.IsImitationHost(domain))
+                {
+                    var kind = sip ? "SIP" : "DNS";
+                    throw new FormatException(
+                        $"\"Id\" in \"Interface\" is not a valid {kind} imitation host. " +
+                        "Use labels of 1 to 63 ASCII letters, digits or hyphens, starting and ending with a letter or digit.");
+                }
+            }
+            else if (ConfigValueValidator.IsOneOf(protocol, "quic", "quic_initial") &&
+                     !ConfigValueValidator.IsQuicImitationName(domain))
+            {
                 throw new FormatException(
-                    "\"Id\" in \"Interface\" is not a valid SIP imitation host. Use ASCII labels of at most 63 characters.");
+                    "\"Id\" in \"Interface\" is not a valid QUIC imitation name. Use 1 to 253 UTF-8 bytes without ASCII control characters or DEL.");
+            }
         }
 
         private static void ValidateAmneziaHeaderRanges(Dictionary<string, string> section)
