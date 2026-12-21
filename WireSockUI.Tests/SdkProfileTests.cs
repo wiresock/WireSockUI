@@ -143,6 +143,24 @@ namespace WireSockUI.Tests
             }
         }
 
+        private const string PrefixedComments =
+            "#@ws:#@ws:RandomTrailers =\n#@ws:#@ws: HeaderProtectionKey\n#@ws:# comment\n#@ws:#@ws:DisableCookies = true";
+
+        private static void ProfileIgnoresPrefixedComments()
+        {
+            var path = WriteProfileWithInterfaceOptions(PrefixedComments);
+            try
+            {
+                AssertFalse(new Profile(path).HasAmneziaV3Options, "Comments must not require AmneziaWG 3.x support.");
+            }
+            finally
+            {
+                TryDeleteFile(path);
+            }
+
+            AssertProfileRejectsInterfaceOption("#@ws: # HeaderProtectionKey", null);
+        }
+
         private static void CheckSdkProfileSupport()
         {
             var path = WriteProfileWithInterfaceOptions("#@ws:DisableCookies = false");
@@ -197,6 +215,41 @@ namespace WireSockUI.Tests
                 };
                 foreach (var invalid in invalidProfiles)
                     AssertTrue(EditorHasSyntaxDiagnostics(editor, invalid), "The editor missed an invalid SDK value.");
+            }
+        }
+
+        private static void EditorUnderlinesEmptyAssignments()
+        {
+            using (var editor = new FrmEdit())
+            {
+                var text = GetRequiredPrivateControl<RichTextBox>(editor, "txtEditor");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Interface]\nRandomTrailers ="),
+                    "The editor missed an empty option.");
+                text.Select(text.Text.IndexOf("RandomTrailers", StringComparison.Ordinal), 1);
+                AssertTrue(text.SelectionFont.Underline, "The empty option must be visibly underlined.");
+
+                const string duplicate = "[Peer]\nPersistentKeepalive = \t\nPersistentKeepalive = 25-35";
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, duplicate), "A later range hid a blank assignment.");
+                text.Select(text.Text.IndexOf("PersistentKeepalive", StringComparison.Ordinal), 1);
+                AssertTrue(text.SelectionFont.Underline, "The blank keepalive must be visibly underlined.");
+                text.Select(text.Text.LastIndexOf("PersistentKeepalive", StringComparison.Ordinal), 1);
+                AssertFalse(text.SelectionFont.Underline, "The valid duplicate should remain unmarked.");
+
+                AssertFalse(EditorHasSyntaxDiagnostics(editor, duplicate.Replace("= \t", "= 25")),
+                    "Correcting the blank keepalive should clear the warning.");
+                text.Select(text.Text.IndexOf("PersistentKeepalive", StringComparison.Ordinal), 1);
+                AssertFalse(text.SelectionFont.Underline, "The corrected key is still underlined.");
+            }
+        }
+
+        private static void EditorRecognizesPrefixedComments()
+        {
+            using (var editor = new FrmEdit())
+            {
+                AssertFalse(EditorHasSyntaxDiagnostics(editor, "[Interface]\n" + PrefixedComments),
+                    "A hash immediately after the prefix starts a comment.");
+                AssertTrue(EditorHasSyntaxDiagnostics(editor, "[Interface]\n#@ws: # HeaderProtectionKey"),
+                    "Whitespace after the prefix prevents the hash from starting a comment.");
             }
         }
 

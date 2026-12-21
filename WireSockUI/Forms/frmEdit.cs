@@ -21,7 +21,7 @@ namespace WireSockUI.Forms
         private static readonly Regex ProfileMatch =
             new Regex(
                 @"^[ \t\f\v]*(?:" +
-                @"(?<comment>(?:;|#(?!@ws:))[^\r\n]*|#@ws:[ \t\f\v]*)|" +
+                @"(?<comment>(?:;|#(?!@ws:)|#@ws:#)[^\r\n]*|#@ws:[ \t\f\v]*)|" +
                 @"(?:#@ws:)?(?<section>\[[^\]\r\n]+\])[ \t\f\v]*|" +
                 @"(?:#@ws:[ \t\f\v]*)?(?<key>[a-zA-Z0-9]+)[ \t\f\v]*=[ \t\f\v]*(?<value>[^\r\n]*)|" +
                 @"(?<invalid>[^ \t\f\v\r\n][^\r\n]*))\r?$",
@@ -271,8 +271,12 @@ namespace WireSockUI.Forms
 
                             var key = (canonicalKey ?? enteredKey).ToLowerInvariant();
                             var value = WireguardConfigParser.TrimSdkWhitespace(m.Groups["value"].Value);
-                            txtEditor.Select(m.Groups["value"].Index, value.Length);
-                            txtEditor.SelectionColor = Color.DarkGreen;
+                            // Leave the key selected so an invalid empty value has a visible underline.
+                            if (value.Length > 0)
+                            {
+                                txtEditor.Select(m.Groups["value"].Index, value.Length);
+                                txtEditor.SelectionColor = Color.DarkGreen;
+                            }
 
                             if (!supportedKey)
                                 continue;

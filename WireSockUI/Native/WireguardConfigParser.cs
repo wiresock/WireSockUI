@@ -158,17 +158,21 @@ namespace WireSockUI.Native
             {
                 string line;
                 string currentSection = null;
+                const string prefix = "#@ws:";
                 var lineNumber = 0;
 
                 while ((line = reader.ReadLine()) != null)
                 {
                     lineNumber++;
                     line = TrimSdkWhitespace(line);
-                    if (line.Length == 0 || IsComment(line))
+                    if (line.Length == 0 || line[0] == ';')
                         continue;
 
-                    line = StripWireSockPrefix(line);
-                    if (line.Length == 0)
+                    // The SDK strips one prefix before checking for '#' without trimming again.
+                    if (line.StartsWith(prefix, StringComparison.Ordinal))
+                        line = line.Substring(prefix.Length);
+
+                    if (line.Length == 0 || line[0] == '#')
                         continue;
 
                     if (line.StartsWith("[") && line.EndsWith("]"))
@@ -236,25 +240,6 @@ namespace WireSockUI.Native
                             : kv.Value.Last(),
                         StringComparer.Ordinal)
                     : new Dictionary<string, string>(StringComparer.Ordinal);
-            }
-
-            private static bool IsComment(string line)
-            {
-                return line.StartsWith(";") ||
-                       (line.StartsWith("#") && !IsWireSockDirective(line));
-            }
-
-            private static string StripWireSockPrefix(string line)
-            {
-                if (!IsWireSockDirective(line))
-                    return line;
-
-                return line.Substring(5);
-            }
-
-            private static bool IsWireSockDirective(string line)
-            {
-                return line.StartsWith("#@ws:", StringComparison.Ordinal);
             }
         }
     }
