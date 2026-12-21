@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using WireSockUI.Config;
 
 namespace WireSockUI.Native
 {
@@ -174,12 +175,20 @@ namespace WireSockUI.Native
                     else
                     {
                         var parts = line.Split(new[] { '=' }, 2);
-                        if (parts.Length != 2)
+                        var key = parts[0].Trim();
+                        // A missing delimiter can make Base64 padding look like the assignment.
+                        // Never quote the resulting key, which may contain the secret itself.
+                        if (parts.Length != 2 || key.Any(char.IsWhiteSpace))
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: expected \"key = value\".");
 
-                        var key = parts[0].Trim();
+                        // The SDK rejects empty 3.x assignments before projecting duplicate keys.
                         var value = parts[1].Trim();
+                        if (currentSection == "Interface" && value.Length == 0 &&
+                            ConfigValueValidator.TryGetInterfaceExtensionRule(key, out var rule) &&
+                            rule.IsAmneziaV3 && rule.Key == key)
+                            throw new FormatException($"\"{key}\" in \"Interface\" cannot be empty.");
+
                         if (string.IsNullOrWhiteSpace(key))
                             throw new FormatException(
                                 $"Invalid WireGuard configuration line {lineNumber}: key name is empty.");

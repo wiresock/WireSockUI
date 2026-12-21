@@ -15,7 +15,7 @@ namespace WireSockUI.Diagnostics
         private const int DefaultRetainedFiles = 3;
         private const string TruncationSuffix = " ... [truncated]";
         private static readonly Regex SecretAssignmentPattern = new Regex(
-            @"(?im)\b(PrivateKey|PresharedKey|Socks5ProxyPassword)\s*=\s*[^\r\n]*",
+            @"(?im)\b(PrivateKey|PresharedKey|HeaderProtectionKey|Socks5ProxyPassword)\s*=\s*[^\r\n]*",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private static readonly Regex UriCredentialPattern = new Regex(
             @"(?i)(\b[a-z][a-z0-9+.-]*://)[^\s/@:]+:[^\s/@]+@",

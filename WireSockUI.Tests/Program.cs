@@ -159,6 +159,10 @@ namespace WireSockUI.Tests
                 { "Profile accepts Amnezia passthrough options", ProfileAcceptsAmneziaPassthroughOptions },
                 { "Profile rejects invalid Amnezia passthrough options", ProfileRejectsInvalidAmneziaPassthroughOptions },
                 { "Profile validates Amnezia option groups", ProfileValidatesAmneziaOptionGroups },
+                { "SDK 3.10.1 validates AmneziaWG options", ProfileValidatesAmneziaV3Options },
+                { "SDK 3.10.1 validates persistent keepalive ranges", ProfileValidatesKeepaliveRanges },
+                { "SDK 3.10.1 editor checks profile values", EditorValidatesSdkProfileValues },
+                { "SDK 3.10.1 checks profile support before activation", CheckSdkProfileSupport },
                 { "Profile validates protocol imitation combinations", ProfileValidatesProtocolImitationCombinations },
                 { "Profile validates current SDK numeric ranges", ProfileValidatesCurrentSdkNumericRanges },
                 { "Profile rejects SDK casing mismatches", ProfileRejectsSdkCasingMismatches },
@@ -5336,10 +5340,12 @@ namespace WireSockUI.Tests
         {
             var redacted = SecureRollingTraceListener.Redact(
                 "PrivateKey = secret\nPresharedKey=another\nSocks5ProxyPassword = password\n" +
+                "#@ws:HeaderProtectionKey = header-key\n" +
                 "https://user:password@example.com/path");
 
             AssertFalse(redacted.Contains("secret"), "Expected private keys to be redacted.");
             AssertFalse(redacted.Contains("another"), "Expected preshared keys to be redacted.");
+            AssertFalse(redacted.Contains("header-key"), "Expected header protection keys to be redacted.");
             AssertFalse(redacted.Contains("password"), "Expected proxy credentials to be redacted.");
             AssertTrue(redacted.Contains("PrivateKey = [REDACTED]"),
                 "Expected diagnostic output to preserve the redacted setting name.");

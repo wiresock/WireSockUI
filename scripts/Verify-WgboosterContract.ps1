@@ -19,7 +19,7 @@ if (-not (Test-Path -LiteralPath $managedSourcePath -PathType Leaf)) {
     throw "WireSock UI managed SDK declarations were not found at '$managedSourcePath'."
 }
 
-$requiredExports = @(
+$managedExports = @(
     'wgb_get_handle_ex',
     'wgb_release_handle',
     'wgb_set_log_level',
@@ -46,18 +46,28 @@ $requiredExports = @(
     'wg_is_network_lock_active'
 )
 
+# WireSockUI probes these by name to check file parser support. It still creates
+# tunnels through the Unicode file APIs and does not import the structured APIs.
+$profileFeatureExports = @(
+    'wgb_create_tunnel_ex2',
+    'wgbp_create_tunnel_ex2',
+    'wgb_create_tunnel_ex3',
+    'wgbp_create_tunnel_ex3'
+)
+$requiredExports = $managedExports + $profileFeatureExports
+
 $definition = Get-Content -LiteralPath $definitionPath -Raw
 $header = Get-Content -LiteralPath $headerPath -Raw
 $managedSource = Get-Content -LiteralPath $managedSourcePath -Raw
 $missingExports = @($requiredExports | Where-Object {
-    $definition -notmatch "(?m)^\s*$([regex]::Escape($_))(?:\s|$)"
+    $definition -cnotmatch "(?m)^[ \t]*$([regex]::Escape($_))[ \t]+@[1-9][0-9]*[ \t]*\r?$"
 })
 $missingDeclarations = @($requiredExports | Where-Object {
-    $header -notmatch "\b$([regex]::Escape($_))\s*\("
+    $header -cnotmatch "\b__stdcall\s+$([regex]::Escape($_))\s*\("
 })
 
 if ($missingExports.Count -gt 0) {
-    throw "wgbooster.def is missing required WireSock UI exports: $($missingExports -join ', ')"
+    throw "wgbooster.def is missing required WireSock UI exports or ordinals: $($missingExports -join ', ')"
 }
 if ($missingDeclarations.Count -gt 0) {
     throw "wgbooster.h is missing required WireSock UI declarations: $($missingDeclarations -join ', ')"
@@ -108,7 +118,7 @@ foreach ($check in $signatureChecks.GetEnumerator()) {
     }
 }
 
-$missingManagedDeclarations = @($requiredExports | Where-Object {
+$missingManagedDeclarations = @($managedExports | Where-Object {
     $managedSource -notmatch "(?s)\[DllImport\(\s*`"wgbooster\.dll`"(?:(?!\)\]).)*CallingConvention\s*=\s*CallingConvention\.StdCall(?:(?!\)\]).)*\)\]\s*(?:\[return:\s*MarshalAs\([^]]+\)\]\s*)?public\s+static\s+extern\s+[^;]+\b$([regex]::Escape($_))\s*\("
 })
 if ($missingManagedDeclarations.Count -gt 0) {
@@ -129,4 +139,4 @@ foreach ($check in $managedChecks.GetEnumerator()) {
     }
 }
 
-Write-Host "WireSock SDK native and managed contracts are compatible with WireSock UI ($($requiredExports.Count) exports checked)."
+Write-Host "WireSock SDK contracts match WireSock UI ($($managedExports.Count) managed imports and $($profileFeatureExports.Count) profile feature exports checked)."

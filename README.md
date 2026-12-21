@@ -63,6 +63,22 @@ WireSock-specific options use the SDK's case-sensitive `#@ws:` extension syntax,
 
 Keep WireSockUI and the official WireSock Secure Connect CLI/SDK current when adopting newly released directives. Profiles containing `PreUp`, `PostUp`, `PreDown`, or `PostDown` script hooks are treated as privileged code and require confirmation before they are saved or activated.
 
+### Secure Connect 3.10.1 profiles
+
+In `[Peer]`, `PersistentKeepalive = 25-35` lets the SDK choose a new interval from 25 through 35 seconds each time it rearms the timer. A single value or equal bounds give a fixed interval. Use `0` to disable keepalives or omit the key for the SDK default. The SDK caps each bound at 65535 seconds and uses at least one second for a variable interval.
+
+In `[Interface]`, any of the following keys selects the SDK's strict AmneziaWG 3.x mode, even when the value is zero or false. The editor checks syntax. The SDK checks combinations such as header protection and padding when it creates the tunnel.
+
+| Setting | Accepted value |
+| --- | --- |
+| `HeaderProtectionKey` | 32 bytes as 64 hex digits or standard Base64 with optional final `=`. An all-zero key disables header protection. |
+| `ContentPaddingAddition` | Byte count or range |
+| `RekeyAfterTime`, `RekeyTimeout`, `RejectAfterTime`, `KeepaliveTimeout` | Seconds or ranges in seconds. `KeepaliveTimeout` controls passive keepalives. |
+| `MaxHandshakeAttempts` | Count or range |
+| `RandomTrailers`, `DisableCookies` | `on` or `off` in any case, or `1`, `0`, `t`, `T`, `f`, `F`, `true`, `True`, `TRUE`, `false`, `False`, `FALSE` |
+
+Use unsigned decimal numbers from 0 through 4294967295 and write ranges as `low-high` with `low <= high`. WireSockUI preserves the entered range. Before switching tunnels, it checks that the installed SDK supports the requested settings in the selected adapter mode.
+
 ## Windows and package variants
 
 | Package | Intended platform | Difference |
@@ -116,6 +132,8 @@ WireSockUI deliberately keeps the interface small and conventional. For a modern
 Both choices use the WireSock platform; choose WireSockUI for a minimal file-oriented workflow and the full application for the complete desktop experience.
 
 ## Building from source
+
+The [SDK contract](sdk-contract/SDK_REVISION) pins the WireSock Secure Connect `v3.10.1` release. Run `./scripts/Verify-WgboosterContract.ps1 -SdkRoot ./sdk-contract` to check the managed imports and the native exports used to detect profile support.
 
 Visual Studio Build Tools with the C++ workload, a Windows SDK, and the repository-pinned .NET SDK are required. The example below builds and tests x64; replace `x64` with `x86` or `ARM64` as needed.
 

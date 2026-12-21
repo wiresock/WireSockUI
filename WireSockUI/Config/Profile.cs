@@ -43,9 +43,7 @@ namespace WireSockUI.Config
         private static readonly string[] SupportedInterfaceKeys =
         {
             "PrivateKey", "Address", "DNS", "MTU", "ListenPort", "ScriptExecTimeout", "PreUp",
-            "PostUp", "PreDown", "PostDown", "VirtualAdapterMode", "EnableDefaultGateway",
-            "Jc", "Jmin", "Jmax", "Jd", "S1", "S2", "S3", "S4", "H1", "H2", "H3", "H4", "Id", "Ip",
-            "Ib"
+            "PostUp", "PreDown", "PostDown", "VirtualAdapterMode", "EnableDefaultGateway"
         };
 
         private static readonly string[] SupportedPeerKeys =
@@ -56,7 +54,8 @@ namespace WireSockUI.Config
         };
 
         private static readonly Dictionary<string, string> SupportedInterfaceKeyLookup =
-            BuildKeyLookup(SupportedInterfaceKeys);
+            BuildKeyLookup(SupportedInterfaceKeys.Concat(
+                ConfigValueValidator.InterfaceExtensionRules.Select(rule => rule.Key)));
 
         private static readonly Dictionary<string, string> SupportedPeerKeyLookup =
             BuildKeyLookup(SupportedPeerKeys);
@@ -385,17 +384,20 @@ namespace WireSockUI.Config
             }
         }
 
+        internal bool HasAmneziaV3Options { get; private set; }
 
         /// <summary>
-        ///     Persistent keep alive interval
+        ///     Persistent keepalive in seconds, preserving the SDK's fixed or ranged spelling.
         /// </summary>
         public string PersistentKeepAlive
         {
             get => _persistentKeepAlive;
             set
             {
-                ValidateUInt("Peer", "PersistentKeepalive", value, 0, uint.MaxValue);
-                _persistentKeepAlive = string.IsNullOrWhiteSpace(value) ? null : value;
+                if (value != null && !ConfigValueValidator.IsUInt32ValueOrRange(value))
+                    throw new FormatException(
+                        "\"PersistentKeepalive\" in \"Peer\" must be unsigned seconds or an ordered range such as 25-35.");
+                _persistentKeepAlive = value;
             }
         }
 
@@ -612,18 +614,21 @@ namespace WireSockUI.Config
                 throw new FormatException($"\"{key}\" in \"{section}\", must be true or false.");
         }
 
-        private static void ValidateInterfaceExtensions(Dictionary<string, string> section)
+        private void ValidateInterfaceExtensions(Dictionary<string, string> section)
         {
             foreach (var rule in ConfigValueValidator.InterfaceExtensionRules)
             {
-                var value = section.Get(rule.Key);
-                if (section.ContainsKey(rule.Key) && string.IsNullOrWhiteSpace(value) &&
-                    !IsBlankAmneziaHeaderAllowed(rule.Key))
+                if (!section.TryGetValue(rule.Key, out var value))
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(value) && !IsBlankAmneziaHeaderAllowed(rule.Key))
                     throw new FormatException($"\"{rule.Key}\" in \"Interface\" cannot be empty.");
 
                 if (!rule.IsValid(value))
                     throw new FormatException(
                         $"\"{rule.Key}\" in \"Interface\", invalid value. Expected {rule.ExpectedValueDescription}.");
+
+                HasAmneziaV3Options |= rule.IsAmneziaV3;
             }
 
             ValidateRequiredPair(section, "Jmin", "Jmax");
@@ -731,6 +736,7 @@ namespace WireSockUI.Config
                 case "PrivateKey":
                 case "PublicKey":
                 case "PresharedKey":
+                case "HeaderProtectionKey":
                     return MaxKeyValueCharacters;
                 case "Address":
                 case "DNS":
@@ -752,10 +758,18 @@ namespace WireSockUI.Config
                 case "ListenPort":
                 case "ScriptExecTimeout":
                 case "PersistentKeepalive":
+                case "ContentPaddingAddition":
+                case "RekeyAfterTime":
+                case "RekeyTimeout":
+                case "RejectAfterTime":
+                case "KeepaliveTimeout":
+                case "MaxHandshakeAttempts":
                     return MaxNumericValueCharacters;
                 case "VirtualAdapterMode":
                 case "EnableDefaultGateway":
                 case "Socks5ProxyAllTraffic":
+                case "RandomTrailers":
+                case "DisableCookies":
                     return MaxBooleanValueCharacters;
                 default:
                     return MaxScalarValueCharacters;

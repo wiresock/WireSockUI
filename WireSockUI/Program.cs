@@ -51,6 +51,15 @@ namespace WireSockUI
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true)]
+        private static extern IntPtr GetProcAddress(IntPtr module, string name);
+
+        internal static bool HasWireSockExport(string name)
+        {
+            return _wireSockLibraryHandle != IntPtr.Zero &&
+                   GetProcAddress(_wireSockLibraryHandle, name) != IntPtr.Zero;
+        }
+
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetVolumePathName(

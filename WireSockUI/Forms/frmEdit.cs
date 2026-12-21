@@ -401,6 +401,12 @@ namespace WireSockUI.Forms
                                     }
                                     break;
                                 case "persistentkeepalive":
+                                    if (!ConfigValueValidator.IsUInt32ValueOrRange(value))
+                                    {
+                                        txtEditor.UnderlineSelection();
+                                        hasErrors = true;
+                                    }
+                                    break;
                                 case "scriptexectimeout":
                                     if (!ConfigValueValidator.IsUIntDecimalInRange(value, 0, uint.MaxValue))
                                     {

@@ -2964,6 +2964,10 @@ namespace WireSockUI.Forms
                     try
                     {
                         profileSettings = Profile.LoadProfile(profile);
+                        if (bool.TryParse(profileSettings.VirtualAdapterMode, out var profileUseAdapter))
+                            useAdapter = profileUseAdapter;
+
+                        WireSockNativeApi.ValidateProfileSupport(profileSettings, useAdapter, Program.HasWireSockExport);
                     }
                     catch (Exception ex)
                     {
@@ -2973,9 +2977,6 @@ namespace WireSockUI.Forms
 
                     if (!ProfileScriptWarning.ConfirmIfProfileHasScriptHooks(this, profileSettings))
                         return;
-
-                    if (bool.TryParse(profileSettings.VirtualAdapterMode, out var profileUseAdapter))
-                        useAdapter = profileUseAdapter;
                 }
 
                 var preserveNetworkLockForReconnect = PrivilegedSettingsStore.EnableKillSwitch && !disconnectOnly;

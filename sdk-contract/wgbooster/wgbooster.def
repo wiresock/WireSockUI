@@ -1,37 +1,43 @@
+; Ordinals are pinned to their published values: LINK otherwise numbers exports by sorted name, so a new
+; export would renumber existing ones. Append a new export with the next free ordinal.
 EXPORTS
-wgb_set_log_verbosity
-wgb_get_handle
-wgb_get_handle_ex
-wgb_release_handle
-wgb_set_log_level
-wgb_create_tunnel_from_file
-wgb_create_tunnel_from_file_w
-wgb_create_tunnel
-wgb_create_tunnel_ex
-wgb_drop_tunnel
-wgb_start_tunnel
-wgb_stop_tunnel
-wgb_get_tunnel_state
-wgb_get_tunnel_active
-wgb_drop_all_tcp_sockets
-wgb_set_network_lock_mode
-wgb_get_network_lock_mode
-wgbp_get_handle
-wgbp_get_handle_ex
-wgbp_release_handle
-wgbp_set_log_level
-wgbp_create_tunnel_from_file
-wgbp_create_tunnel_from_file_w
-wgbp_create_tunnel
-wgbp_create_tunnel_ex
-wgbp_drop_tunnel
-wgbp_start_tunnel
-wgbp_stop_tunnel
-wgbp_get_tunnel_state
-wgbp_get_tunnel_active
-wgbp_drop_all_tcp_sockets
-wgbp_set_network_lock_mode
-wgbp_get_network_lock_mode
-wgb_set_global_option
-wg_reset_network_lock
-wg_is_network_lock_active
+wgb_set_log_verbosity @18
+wgb_get_handle @10
+wgb_get_handle_ex @11
+wgb_release_handle @15
+wgb_set_log_level @17
+wgb_create_tunnel_from_file @6
+wgb_create_tunnel_from_file_w @7
+wgb_create_tunnel @1
+wgb_create_tunnel_ex @5
+wgb_drop_tunnel @9
+wgb_start_tunnel @20
+wgb_stop_tunnel @21
+wgb_get_tunnel_state @14
+wgb_get_tunnel_active @13
+wgb_drop_all_tcp_sockets @8
+wgb_set_network_lock_mode @19
+wgb_get_network_lock_mode @12
+wgbp_get_handle @27
+wgbp_get_handle_ex @28
+wgbp_release_handle @32
+wgbp_set_log_level @33
+wgbp_create_tunnel_from_file @23
+wgbp_create_tunnel_from_file_w @24
+wgbp_create_tunnel @2
+wgbp_create_tunnel_ex @22
+wgbp_drop_tunnel @26
+wgbp_start_tunnel @35
+wgbp_stop_tunnel @36
+wgbp_get_tunnel_state @31
+wgbp_get_tunnel_active @30
+wgbp_drop_all_tcp_sockets @25
+wgbp_set_network_lock_mode @34
+wgbp_get_network_lock_mode @29
+wgb_set_global_option @16
+wg_reset_network_lock @4
+wg_is_network_lock_active @3
+wgb_create_tunnel_ex2 @37
+wgbp_create_tunnel_ex2 @38
+wgb_create_tunnel_ex3 @39
+wgbp_create_tunnel_ex3 @40
